@@ -65,7 +65,7 @@ describe("Timeline", () => {
 
     expect(segment).toHaveAttribute(
       "aria-label",
-      "Work: 11:30:00 – 12:00:00 (00:30:00 long)",
+      "Work: 11:30:00 - 12:00:00\n30 minutes\nDay total: 1h",
     );
     expect(segment).toHaveStyle({ left: "0%", width: "50%" });
 
@@ -76,15 +76,21 @@ describe("Timeline", () => {
     expect(future).toHaveStyle({ left: "50%", width: "50%" });
   });
 
-  it("pans the zoomed timeline with chevrons", () => {
+  it("shows chevrons even at full zoom and pans once zoomed in", () => {
     renderTimeline();
 
-    expect(
-      screen.queryByRole("button", { name: "Show later time" }),
-    ).not.toBeInTheDocument();
+    const earlier = screen.getByRole("button", { name: "Show earlier time" });
+    const later = screen.getByRole("button", { name: "Show later time" });
+
+    expect(earlier).toBeDisabled();
+    expect(later).toBeDisabled();
 
     fireEvent.change(slider(), { target: { value: "24" } });
-    fireEvent.click(screen.getByRole("button", { name: "Show later time" }));
+
+    expect(earlier).toBeEnabled();
+    expect(later).toBeEnabled();
+
+    fireEvent.click(later);
 
     expect(screen.queryByText("11:30")).not.toBeInTheDocument();
     expect(screen.getByText("11:45")).toBeInTheDocument();

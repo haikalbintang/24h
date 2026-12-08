@@ -148,10 +148,6 @@ export default function BlocksSection({
   const hasEarlier = earlierBlocks.length > 0;
   const visibleBlocks =
     hasEarlier && !showEarlier && activeBlock ? [activeBlock] : todaysBlocks;
-  const earlierDuration = earlierBlocks.reduce(
-    (total, block) => total + getBlockDuration(block, now),
-    0,
-  );
 
   const startEditing = (block: Block) => {
     setEditingId(block.id);

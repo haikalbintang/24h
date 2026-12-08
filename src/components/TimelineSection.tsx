@@ -8,14 +8,31 @@ import {
 import type { Block } from "@/domain/blocks";
 import type { Label } from "@/domain/labels";
 import {
+  labelTotalsForDay,
   timelineSegmentsForDay,
   timelineWindowAround,
+  unaccountedMsForDay,
 } from "@/domain/totals";
 
 const HOUR_MS = 60 * 60 * 1000;
 const MIN_VISIBLE_HOURS = 1;
 const MAX_VISIBLE_HOURS = 24;
 const TICK_COUNT = 5;
+
+function formatMinutes(ms: number): string {
+  const minutes = Math.round(ms / 60000);
+  return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+}
+
+function formatHoursMinutes(ms: number): string {
+  const totalMinutes = Math.round(ms / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (hours === 0) return `${minutes}m`;
+  if (minutes === 0) return `${hours}h`;
+  return `${hours}h ${minutes}m`;
+}
 
 export interface TimelineSectionProps {
   labels: Label[];
@@ -49,7 +66,6 @@ export default function TimelineSection({
     visibleHours * HOUR_MS,
   );
   const windowMs = window.end - window.start;
-  const isZoomed = visibleHours < MAX_VISIBLE_HOURS;
   const canPanEarlier = window.start > dayStart;
   const canPanLater = window.end < dayEnd;
 
@@ -67,6 +83,15 @@ export default function TimelineSection({
       end: Math.min(segment.end, window.end),
     }))
     .filter((segment) => segment.end > segment.start);
+
+  const dayTotals = labelTotalsForDay(blocks, dayStart, dayEnd, now, labels);
+  const dayUnaccounted = unaccountedMsForDay(
+    blocks,
+    dayStart,
+    dayEnd,
+    now,
+    labels,
+  );
 
   const futureStart = Math.min(now, dayEnd);
   const showFuture = futureStart < window.end;
@@ -123,100 +148,101 @@ export default function TimelineSection({
         </label>
       </div>
 
-      <div className="grid gap-3 rounded-xl border border-neutral-800 bg-neutral-900/60 p-5">
-        <div className="flex items-center gap-2">
-          {isZoomed ? (
-            <button
-              type="button"
-              aria-label="Show earlier time"
-              disabled={!canPanEarlier}
-              onClick={() => panBy(-0.25)}
-              className="flex h-10 w-8 shrink-0 items-center justify-center rounded-lg border border-neutral-700 text-lg text-neutral-200 hover:border-neutral-500 hover:text-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <span aria-hidden="true">&lsaquo;</span>
-            </button>
-          ) : null}
-          <div className="grid min-w-0 flex-1 gap-3">
-            <ul
-              aria-label="Timeline"
-              className="relative h-10 w-full overflow-hidden rounded-lg border border-neutral-700 bg-neutral-950"
-            >
-              {segments.map((segment) => {
-                const label = segment.labelId
-                  ? labels.find(
-                      (candidate) => candidate.id === segment.labelId,
-                    )
+      <div className="flex items-start gap-2">
+        <button
+          type="button"
+          aria-label="Show earlier time"
+          disabled={!canPanEarlier}
+          onClick={() => panBy(-0.25)}
+          className="flex h-10 w-8 shrink-0 items-center justify-center rounded-lg border border-neutral-700 text-lg text-neutral-200 hover:border-neutral-500 hover:text-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <span aria-hidden="true">&lsaquo;</span>
+        </button>
+        <div className="grid min-w-0 flex-1 gap-3">
+          <ul
+            aria-label="Timeline"
+            className="relative h-10 w-full overflow-hidden rounded-lg border border-neutral-700 bg-neutral-950"
+          >
+            {segments.map((segment) => {
+              const label = segment.labelId
+                ? labels.find(
+                    (candidate) => candidate.id === segment.labelId,
+                  )
+                : undefined;
+              const left =
+                ((segment.start - window.start) / windowMs) * 100;
+              const width =
+                ((segment.end - segment.start) / windowMs) * 100;
+              const backgroundColor = isUnaccountedLabelId(segment.labelId)
+                ? UNACCOUNTED_VISUAL_COLOUR
+                : label
+                  ? getLabelColour(label.colourId).value
                   : undefined;
-                const left =
-                  ((segment.start - window.start) / windowMs) * 100;
-                const width =
-                  ((segment.end - segment.start) / windowMs) * 100;
-                const backgroundColor = isUnaccountedLabelId(segment.labelId)
-                  ? UNACCOUNTED_VISUAL_COLOUR
-                  : label
-                    ? getLabelColour(label.colourId).value
-                    : undefined;
-                const segmentName = isUnaccountedLabelId(segment.labelId)
-                  ? "Unaccounted"
-                  : (label?.name ?? "Unknown");
-                const segmentDuration = formatClock(
-                  segment.end - segment.start,
-                );
-                const segmentSummary = `${segmentName}: ${formatClock(segment.start - dayStart)} – ${formatClock(segment.end - dayStart)} (${segmentDuration} long)`;
+              const segmentName = isUnaccountedLabelId(segment.labelId)
+                ? "Unaccounted"
+                : (label?.name ?? "Unknown");
+              const segmentMs = segment.end - segment.start;
+              const dayTotal = isUnaccountedLabelId(segment.labelId)
+                ? dayUnaccounted
+                : segment.labelId
+                  ? (dayTotals.get(segment.labelId) ?? 0)
+                  : 0;
+              const segmentSummary = [
+                `${segmentName}: ${formatClock(segment.start - dayStart)} - ${formatClock(segment.end - dayStart)}`,
+                formatMinutes(segmentMs),
+                `Day total: ${formatHoursMinutes(dayTotal)}`,
+              ].join("\n");
 
-                return (
-                  <li
-                    key={`${segment.labelId}-${segment.start}`}
-                    data-label={segment.labelId ?? undefined}
-                    aria-label={segmentSummary}
-                    title={segmentSummary}
-                    className="absolute top-0 h-full forced-color-adjust-none"
-                    style={{
-                      left: `${left}%`,
-                      width: `${width}%`,
-                      backgroundColor,
-                    }}
-                  />
-                );
-              })}
-              {showFuture ? (
+              return (
                 <li
-                  data-future="true"
-                  aria-label="Future"
+                  key={`${segment.labelId}-${segment.start}`}
+                  data-label={segment.labelId ?? undefined}
+                  aria-label={segmentSummary}
+                  title={segmentSummary}
                   className="absolute top-0 h-full forced-color-adjust-none"
                   style={{
-                    left: `${((futureFrom - window.start) / windowMs) * 100}%`,
-                    width: `${((window.end - futureFrom) / windowMs) * 100}%`,
-                    backgroundImage:
-                      "repeating-linear-gradient(135deg, #404040 0 2px, transparent 2px 8px)",
-                    opacity: 0.6,
+                    left: `${left}%`,
+                    width: `${width}%`,
+                    backgroundColor,
                   }}
                 />
-              ) : null}
-            </ul>
-            <div
-              aria-hidden="true"
-              className="flex justify-between font-mono text-xs text-neutral-500"
-            >
-              {ticks.map((tick) => (
-                <span key={tick}>
-                  {formatClock(tick - dayStart).slice(0, 5)}
-                </span>
-              ))}
-            </div>
+              );
+            })}
+            {showFuture ? (
+              <li
+                data-future="true"
+                aria-label="Future"
+                className="absolute top-0 h-full forced-color-adjust-none"
+                style={{
+                  left: `${((futureFrom - window.start) / windowMs) * 100}%`,
+                  width: `${((window.end - futureFrom) / windowMs) * 100}%`,
+                  backgroundImage:
+                    "repeating-linear-gradient(135deg, #404040 0 2px, transparent 2px 8px)",
+                  opacity: 0.6,
+                }}
+              />
+            ) : null}
+          </ul>
+          <div
+            aria-hidden="true"
+            className="flex justify-between font-mono text-xs text-neutral-500"
+          >
+            {ticks.map((tick) => (
+              <span key={tick}>
+                {formatClock(tick - dayStart).slice(0, 5)}
+              </span>
+            ))}
           </div>
-          {isZoomed ? (
-            <button
-              type="button"
-              aria-label="Show later time"
-              disabled={!canPanLater}
-              onClick={() => panBy(0.25)}
-              className="flex h-10 w-8 shrink-0 items-center justify-center rounded-lg border border-neutral-700 text-lg text-neutral-200 hover:border-neutral-500 hover:text-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <span aria-hidden="true">&rsaquo;</span>
-            </button>
-          ) : null}
         </div>
+        <button
+          type="button"
+          aria-label="Show later time"
+          disabled={!canPanLater}
+          onClick={() => panBy(0.25)}
+          className="flex h-10 w-8 shrink-0 items-center justify-center rounded-lg border border-neutral-700 text-lg text-neutral-200 hover:border-neutral-500 hover:text-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <span aria-hidden="true">&rsaquo;</span>
+        </button>
       </div>
     </section>
   );
