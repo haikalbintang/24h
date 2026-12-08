@@ -132,6 +132,58 @@ export function sevenDayTotals(
   return result;
 }
 
+export interface TimelineWindow {
+  start: number;
+  end: number;
+}
+
+/**
+ * The slice of a Day shown by the Timeline. The window is centred on `center`
+ * (normally the current second) and clamped to the Day.
+ */
+export function timelineWindowAround(
+  dayStart: number,
+  dayEnd: number,
+  center: number,
+  visibleMs: number
+): TimelineWindow {
+  const dayMs = dayEnd - dayStart;
+  const span = Math.max(0, Math.min(visibleMs, dayMs));
+
+  if (span >= dayMs) {
+    return { start: dayStart, end: dayEnd };
+  }
+
+  const clampedCenter = Math.min(Math.max(center, dayStart), dayEnd);
+  let start = clampedCenter - span / 2;
+  let end = clampedCenter + span / 2;
+
+  if (start < dayStart) {
+    start = dayStart;
+    end = dayStart + span;
+  }
+
+  if (end > dayEnd) {
+    end = dayEnd;
+    start = dayEnd - span;
+  }
+
+  return { start, end };
+}
+
+/**
+ * The Timeline window centred on the current second. Zooming keeps that second
+ * in the middle whenever the Day boundaries allow it.
+ */
+export function timelineWindowForDay(
+  dayStart: number,
+  dayEnd: number,
+  now: number,
+  visibleMs: number
+): TimelineWindow {
+  return timelineWindowAround(dayStart, dayEnd, now, visibleMs);
+}
+
 export function timelineSegmentsForDay(
   blocks: Block[],
   dayStart: number,

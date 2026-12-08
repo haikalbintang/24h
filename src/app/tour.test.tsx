@@ -53,9 +53,9 @@ describe("Guided tour", () => {
       "The Day clock",
       "Say what's happening",
       "Make it yours",
+      "The timeline",
       "Your day becomes Blocks",
       "See where the day went",
-      "The 24-hour timeline",
       "That's the loop",
     ];
 

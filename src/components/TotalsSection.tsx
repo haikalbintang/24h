@@ -12,7 +12,6 @@ import type { Label, LabelId } from "@/domain/labels";
 import {
   labelTotalsForDay,
   sevenDayTotals,
-  timelineSegmentsForDay,
   unaccountedMsForDay,
 } from "@/domain/totals";
 
@@ -52,13 +51,6 @@ export default function TotalsSection(props: TotalsSectionProps) {
     props.now,
     props.labels,
   );
-  const segments = timelineSegmentsForDay(
-    props.blocks,
-    props.dayStart,
-    props.dayEnd,
-    props.now,
-    props.labels,
-  );
   const selectedDayIndex = Math.round((props.dayStart - props.anchor) / DAY_MS);
   const seven = sevenDayTotals(
     props.blocks,
@@ -67,9 +59,6 @@ export default function TotalsSection(props: TotalsSectionProps) {
     props.now,
     props.labels,
   );
-  const futureStart = Math.min(props.now, props.dayEnd);
-  const future = futureStart < props.dayEnd;
-
   const dayHeaders = seven.map((day) => ({
     dayIndex: day.dayIndex,
     label: formatCompactDayLabel(
@@ -231,73 +220,6 @@ export default function TotalsSection(props: TotalsSectionProps) {
                   </span>
                 </li>
               </ul>
-            </div>
-          </div>
-
-          <div
-            data-tour="timeline"
-            className="mt-4 grid gap-3 rounded-xl border border-neutral-800 bg-neutral-900/60 p-5"
-          >
-            <h3 className="text-sm font-semibold text-neutral-200">Timeline</h3>
-            <ul
-              aria-label="Timeline"
-              className="relative h-10 w-full overflow-hidden rounded-lg border border-neutral-700 bg-neutral-950"
-            >
-              {segments.map((segment) => {
-                const label = segment.labelId
-                  ? props.labels.find(
-                    (candidate) => candidate.id === segment.labelId,
-                  )
-                  : undefined;
-                const left = ((segment.start - props.dayStart) / DAY_MS) * 100;
-                const width = ((segment.end - segment.start) / DAY_MS) * 100;
-                const backgroundColor = isUnaccountedLabelId(segment.labelId)
-                  ? UNACCOUNTED_VISUAL_COLOUR
-                  : label
-                    ? getLabelColour(label.colourId).value
-                    : undefined;
-                const segmentName = isUnaccountedLabelId(segment.labelId)
-                  ? "Unaccounted"
-                  : (label?.name ?? "Unknown");
-                const segmentSummary = `${segmentName}: ${formatClock(segment.start - props.dayStart)} – ${formatClock(segment.end - props.dayStart)}`;
-
-                return (
-                  <li
-                    key={`${segment.labelId}-${segment.start}`}
-                    data-label={segment.labelId ?? undefined}
-                    aria-label={segmentSummary}
-                    title={segmentSummary}
-                    className="absolute top-0 h-full forced-color-adjust-none"
-                    style={{
-                      left: `${left}%`,
-                      width: `${width}%`,
-                      backgroundColor,
-                    }}
-                  />
-                );
-              })}
-              {future ? (
-                <li
-                  data-future="true"
-                  aria-label="Future"
-                  className="absolute top-0 h-full forced-color-adjust-none"
-                  style={{
-                    left: `${((futureStart - props.dayStart) / DAY_MS) * 100}%`,
-                    width: `${((props.dayEnd - futureStart) / DAY_MS) * 100}%`,
-                    backgroundImage:
-                      "repeating-linear-gradient(135deg, #404040 0 2px, transparent 2px 8px)",
-                    opacity: 0.6,
-                  }}
-                />
-              ) : null}
-            </ul>
-            <div
-              aria-hidden="true"
-              className="flex justify-between font-mono text-xs text-neutral-500"
-            >
-              {[0, 6, 12, 18, 24].map((hour) => (
-                <span key={hour}>{String(hour).padStart(2, "0")}</span>
-              ))}
             </div>
           </div>
 

@@ -78,6 +78,13 @@ const TOUR_STEPS: Array<Step> = [
       "Create a label with a name and a colour. Grow the list to match your day.",
   },
   {
+    target: '[data-tour="timeline"]',
+    placement: "top",
+    title: "The timeline",
+    content:
+      "Your whole day as a continuous bar of colour-coded blocks. Drag the zoom slider to narrow it from 24 hours down to one, centred on the current second.",
+  },
+  {
     target: '[data-tour="blocks"]',
     placement: "top",
     title: "Your day becomes Blocks",
@@ -90,13 +97,6 @@ const TOUR_STEPS: Array<Step> = [
     title: "See where the day went",
     content:
       "The selected day as a pie chart plus seven-day totals per label. Unaccounted time is always visible.",
-  },
-  {
-    target: '[data-tour="timeline"]',
-    placement: "top",
-    title: "The 24-hour timeline",
-    content:
-      "See your entire day mapped across a continuous 24-hour bar. Each colour-coded segment reflects your recorded blocks, making your rhythm and gaps easy to spot at a glance.",
   },
   {
     target: "body",

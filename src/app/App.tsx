@@ -11,6 +11,7 @@ import type { SharedState } from "@/data/persistence";
 import FirstSignInPrompt from "@/components/FirstSignInPrompt";
 import LabelsSection from "@/components/LabelsSection";
 import BlocksSection from "@/components/BlocksSection";
+import TimelineSection from "@/components/TimelineSection";
 import TotalsSection from "@/components/TotalsSection";
 import AccountScreen from "@/components/AccountScreen";
 import AppHeader from "@/components/AppHeader";
@@ -213,6 +214,13 @@ export default function App({ runtime }: AppProps) {
 
         <DayClock clock={day.clock} />
 
+        <TimelineSection
+          labels={persisted.shared.labels}
+          blocks={blocks}
+          now={now}
+          dayStart={selectedDay.dayStart}
+          dayEnd={selectedDay.dayEnd}
+        />
         <BlocksSection
           blocks={dynamicBlocks}
           labels={persisted.shared.labels}

@@ -4,6 +4,8 @@ import {
   labelTotalsForDay,
   sevenDayTotals,
   timelineSegmentsForDay,
+  timelineWindowAround,
+  timelineWindowForDay,
   unaccountedMsForDay,
 } from "./totals";
 import type { Block } from "./blocks";
@@ -68,6 +70,34 @@ describe("Totals aggregation with archived labels and gaps", () => {
     expect(day0.totals.get("label-work")).toBe(1 * HOUR_MS);
     expect(day0.totals.has("label-archived")).toBe(false);
     expect(day0.unaccounted).toBe(3 * HOUR_MS);
+  });
+
+  it("centres the timeline window on now and clamps it to the Day", () => {
+    const now = 12 * HOUR_MS;
+
+    expect(timelineWindowForDay(dayStart, dayEnd, now, DAY_MS)).toEqual({
+      start: dayStart,
+      end: dayEnd,
+    });
+
+    const oneHour = timelineWindowForDay(dayStart, dayEnd, now, HOUR_MS);
+    expect(oneHour.start).toBe(11.5 * HOUR_MS);
+    expect(oneHour.end).toBe(12.5 * HOUR_MS);
+
+    const atStart = timelineWindowForDay(dayStart, dayEnd, 0, HOUR_MS);
+    expect(atStart).toEqual({ start: dayStart, end: HOUR_MS });
+
+    const pastDay = timelineWindowForDay(dayStart, dayEnd, dayEnd + HOUR_MS, HOUR_MS);
+    expect(pastDay).toEqual({
+      start: dayEnd - HOUR_MS,
+      end: dayEnd,
+    });
+
+    const panned = timelineWindowAround(dayStart, dayEnd, 3 * HOUR_MS, HOUR_MS);
+    expect(panned).toEqual({
+      start: 2.5 * HOUR_MS,
+      end: 3.5 * HOUR_MS,
+    });
   });
 
   it("excludes archived labels from timelineSegmentsForDay", () => {
