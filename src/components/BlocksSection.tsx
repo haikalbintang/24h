@@ -41,14 +41,16 @@ function getEditLabelOptions(block: Block, labels: Label[]): Label[] {
   const byName = (a: Label, b: Label) =>
     a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
 
-  return [
-    ...active.sort(byName),
-    ...archived.sort(byName),
-    ...unaccounted,
-  ];
+  return [...active.sort(byName), ...archived.sort(byName), ...unaccounted];
 }
 
-function Icon({ children }: { children: React.ReactNode }) {
+function Icon({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <svg
       aria-hidden="true"
@@ -60,11 +62,22 @@ function Icon({ children }: { children: React.ReactNode }) {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
+      className={className}
     >
       {children}
     </svg>
   );
 }
+
+const ChevronIcon = ({ open }: { open: boolean }) => (
+  <Icon
+    className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
+      open ? "rotate-180" : ""
+    }`}
+  >
+    <path d="m6 9 6 6 6-6" />
+  </Icon>
+);
 
 const PencilIcon = () => (
   <Icon>
@@ -82,7 +95,6 @@ const ScissorsIcon = () => (
     <path d="M14.8 14.8 20 20" />
   </Icon>
 );
-
 
 interface BlocksSectionProps {
   blocks: Block[];
@@ -109,6 +121,7 @@ export default function BlocksSection({
   const [splitError, setSplitError] = useState<string | null>(null);
   const [labelId, setLabelId] = useState<LabelId>("");
   const [error, setError] = useState<string | null>(null);
+  const [showEarlier, setShowEarlier] = useState(false);
   const splitInputRef = useRef<HTMLInputElement | null>(null);
   const editLabelRef = useRef<HTMLSelectElement | null>(null);
 
@@ -127,6 +140,18 @@ export default function BlocksSection({
   const todaysBlocks = blocks
     .filter((block) => block.start >= dayStart && block.start < dayEnd)
     .sort((a, b) => a.start - b.start);
+
+  const activeBlock = todaysBlocks.find((block) => block.end === null) ?? null;
+  const earlierBlocks = activeBlock
+    ? todaysBlocks.filter((block) => block !== activeBlock)
+    : [];
+  const hasEarlier = earlierBlocks.length > 0;
+  const visibleBlocks =
+    hasEarlier && !showEarlier && activeBlock ? [activeBlock] : todaysBlocks;
+  const earlierDuration = earlierBlocks.reduce(
+    (total, block) => total + getBlockDuration(block, now),
+    0,
+  );
 
   const startEditing = (block: Block) => {
     setEditingId(block.id);
@@ -201,213 +226,253 @@ export default function BlocksSection({
         {todaysBlocks.length === 0 ? (
           <p className="text-sm text-neutral-400">No blocks yet.</p>
         ) : (
-          <ul aria-label="Blocks" className="grid gap-2">
-            {todaysBlocks.map((block) => {
-              const label = labelMap.get(block.labelId);
-              const colour = label ? getLabelColour(label.colourId) : null;
-              const startLabel = formatClock(block.start - dayStart);
-              const endLabel =
-                block.end === null
-                  ? "Ongoing"
-                  : formatClock(block.end - dayStart);
-              const duration = formatClock(getBlockDuration(block, now));
+          <>
+            {hasEarlier ? (
+              <button
+                type="button"
+                aria-expanded={showEarlier}
+                aria-controls="blocks-list"
+                onClick={() => setShowEarlier((current) => !current)}
+                className="flex w-full items-center justify-between gap-3 rounded-lg border border-neutral-800 bg-neutral-900/30 px-3 py-2 text-left text-sm text-neutral-300 transition-colors hover:border-neutral-700 hover:bg-neutral-900/60 focus:border-neutral-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600 sm:px-4"
+              >
+                <span className="flex items-center gap-2">
+                  <ChevronIcon open={showEarlier} />
+                  <span className="text-xs font-medium text-neutral-200">
+                    {showEarlier
+                      ? "Hide earlier blocks"
+                      : "Show earlier blocks"}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-neutral-500">
+                  {earlierBlocks.length}{" "}
+                  {earlierBlocks.length === 1 ? "block" : "blocks"}
+                </span>
+              </button>
+            ) : null}
+            <ul id="blocks-list" aria-label="Blocks" className="grid gap-2">
+              {visibleBlocks.map((block) => {
+                const label = labelMap.get(block.labelId);
+                const colour = label ? getLabelColour(label.colourId) : null;
+                const startLabel = formatClock(block.start - dayStart);
+                const endLabel =
+                  block.end === null
+                    ? "Ongoing"
+                    : formatClock(block.end - dayStart);
+                const duration = formatClock(getBlockDuration(block, now));
 
-              const compactStartLabel = formatClock(block.start - dayStart).slice(0, 5);
-              const compactEndLabel =
-                block.end === null
-                  ? "Now"
-                  : formatClock(block.end - dayStart).slice(0, 5);
+                const compactStartLabel = formatClock(
+                  block.start - dayStart,
+                ).slice(0, 5);
+                const compactEndLabel =
+                  block.end === null
+                    ? "Now"
+                    : formatClock(block.end - dayStart).slice(0, 5);
 
-              return (
-                <li
-                  key={block.id}
-                  aria-describedby={`block-${block.id}-colour`}
-                  className="rounded-lg border border-neutral-800 bg-neutral-900/40 px-3 py-2 sm:px-4"
-                >
-                  <div className="flex min-w-0 items-center justify-between gap-2 text-xs sm:flex-wrap sm:gap-3 sm:text-sm">
-                    <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-initial sm:shrink-0">
-                      {colour ? (
-                        isUnaccountedLabelId(block.labelId) ? (
-                          <span
-                            aria-hidden="true"
-                            className={`h-3 w-3 shrink-0 forced-color-adjust-none ${UNACCOUNTED_MARKER_CLASS}`}
-                          />
-                        ) : (
-                          <span
-                            aria-hidden="true"
-                            className="relative flex h-3 w-3 shrink-0 forced-color-adjust-none"
-                          >
-                            {block.end === null ? (
+                return (
+                  <li
+                    key={block.id}
+                    aria-describedby={`block-${block.id}-colour`}
+                    className={`rounded-lg border px-3 py-2 transition-colors sm:px-4 ${
+                      block.end === null
+                        ? "border-neutral-700 bg-neutral-900/70 shadow-lg shadow-black/25 ring-1 ring-inset ring-white/5"
+                        : "border-neutral-800 bg-neutral-900/40"
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center justify-between gap-2 text-xs sm:flex-wrap sm:gap-3 sm:text-sm">
+                      <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-initial sm:shrink-0">
+                        {colour ? (
+                          isUnaccountedLabelId(block.labelId) ? (
+                            <span
+                              aria-hidden="true"
+                              className={`h-3 w-3 shrink-0 forced-color-adjust-none ${UNACCOUNTED_MARKER_CLASS}`}
+                            />
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className="relative flex h-3 w-3 shrink-0 forced-color-adjust-none"
+                            >
+                              {block.end === null ? (
+                                <span
+                                  className="absolute inline-flex h-full w-full rounded-full opacity-75 motion-safe:animate-ping"
+                                  style={{ backgroundColor: colour.value }}
+                                />
+                              ) : null}
                               <span
-                                className="absolute inline-flex h-full w-full rounded-full opacity-75 motion-safe:animate-ping"
+                                className="relative inline-flex h-3 w-3 rounded-full"
                                 style={{ backgroundColor: colour.value }}
                               />
-                            ) : null}
-                            <span
-                              className="relative inline-flex h-3 w-3 rounded-full"
-                              style={{ backgroundColor: colour.value }}
-                            />
-                          </span>
-                        )
-                      ) : null}
-                      <span className="truncate text-sm font-medium text-neutral-100">
-                        {label ? label.name : "Unknown"}
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2 text-neutral-400 sm:flex-wrap sm:gap-3">
-                      <span className="tabular-nums">
-                        <span className="sm:hidden">
-                          {compactStartLabel}–{compactEndLabel}
+                            </span>
+                          )
+                        ) : null}
+                        <span className="truncate text-sm font-medium text-neutral-100">
+                          {label ? label.name : "Unknown"}
                         </span>
-                        <span className="hidden sm:inline">
-                          {startLabel} – {endLabel}
-                        </span>
-                      </span>
-                      <span
-                        className={`font-mono tabular-nums ${
-                          block.end === null ? "font-medium text-neutral-100" : ""
-                        }`}
-                      >
-                        {duration}
-                      </span>
-                      <BlockMenu
-                        items={[
-                          {
-                            label: "Split",
-                            icon: <ScissorsIcon />,
-                            onSelect: () => startSplitting(block),
-                          },
-                          {
-                            label: "Edit",
-                            icon: <PencilIcon />,
-                            onSelect: () => startEditing(block),
-                          },
-                        ]}
-                      />
-                    </div>
-                  </div>
-                  {splittingId === block.id ? (
-                    <form
-                      aria-label="Split block"
-                      onSubmit={(event) => saveSplit(event, block)}
-                      className="grid w-full gap-3 pt-2"
-                    >
-                      <label
-                        htmlFor={`split-at-${block.id}`}
-                        className="grid gap-1 text-xs text-neutral-400"
-                      >
-                        Split at
-                        <input
-                          id={`split-at-${block.id}`}
-                          name="split-at"
-                          autoComplete="off"
-                          ref={splitInputRef}
-                          value={splitText}
-                          aria-invalid={splitError !== null}
-                          aria-describedby={
-                            splitError ? `split-error-${block.id}` : undefined
-                          }
-                          inputMode="numeric"
-                          placeholder="HH:MM:SS"
-                          maxLength={8}
-                          onChange={(event) => {
-                            setSplitText(formatSplitClockInput(event.target.value));
-                            setSplitError(null);
-                          }}
-                          className="rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-1.5 font-mono text-sm text-neutral-100 focus:border-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
-                        />
-                      </label>
-                      {splitError ? (
-                        <p
-                          id={`split-error-${block.id}`}
-                          role="alert"
-                          className="text-sm text-red-400"
-                        >
-                          {splitError}
-                        </p>
-                      ) : null}
-                      <div className="flex gap-2">
-                        <button
-                          type="submit"
-                          className="rounded-lg bg-neutral-100 px-4 py-1.5 text-sm font-semibold text-neutral-950 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
-                        >
-                          Split
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSplittingId(null)}
-                          className="rounded-lg border border-neutral-700 px-4 py-1.5 text-sm text-neutral-200 hover:border-neutral-500 focus:border-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
-                        >
-                          Cancel
-                        </button>
                       </div>
-                    </form>
-                  ) : null}
-                  {editingId === block.id ? (
-                    <form
-                      aria-label="Edit block"
-                      onSubmit={(event) => saveBlock(event, block)}
-                      className="grid w-full gap-3 pt-2"
-                    >
-                      <div className="flex flex-wrap gap-3">
+                      <div className="flex shrink-0 items-center gap-2 text-neutral-400 sm:flex-wrap sm:gap-3">
+                        <span className="tabular-nums">
+                          <span className="sm:hidden">
+                            {compactStartLabel}–{compactEndLabel}
+                          </span>
+                          <span className="hidden sm:inline">
+                            {startLabel} – {endLabel}
+                          </span>
+                        </span>
+                        <span
+                          className={`font-mono tabular-nums ${
+                            block.end === null
+                              ? "font-medium text-neutral-100"
+                              : ""
+                          }`}
+                        >
+                          {duration}
+                        </span>
+                        <BlockMenu
+                          items={[
+                            {
+                              label: "Split",
+                              icon: <ScissorsIcon />,
+                              onSelect: () => startSplitting(block),
+                            },
+                            {
+                              label: "Edit",
+                              icon: <PencilIcon />,
+                              onSelect: () => startEditing(block),
+                            },
+                          ]}
+                        />
+                      </div>
+                    </div>
+                    {splittingId === block.id ? (
+                      <form
+                        aria-label="Split block"
+                        onSubmit={(event) => saveSplit(event, block)}
+                        className="grid w-full gap-3 pt-2"
+                      >
                         <label
-                          htmlFor={`edit-block-label-${block.id}`}
+                          htmlFor={`split-at-${block.id}`}
                           className="grid gap-1 text-xs text-neutral-400"
                         >
-                          Label
-                          <select
-                            id={`edit-block-label-${block.id}`}
-                            name="label"
-                            ref={editLabelRef}
-                            value={labelId}
-                            aria-invalid={error !== null}
+                          Split at
+                          <input
+                            id={`split-at-${block.id}`}
+                            name="split-at"
+                            autoComplete="off"
+                            ref={splitInputRef}
+                            value={splitText}
+                            aria-invalid={splitError !== null}
                             aria-describedby={
-                              error ? `edit-block-error-${block.id}` : undefined
+                              splitError ? `split-error-${block.id}` : undefined
                             }
-                            onChange={(event) => setLabelId(event.target.value)}
-                            className="rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-sm text-neutral-100 focus:border-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
-                          >
-                            {getEditLabelOptions(block, labels).map((option) => (
-                              <option key={option.id} value={option.id}>
-                                {option.name}
-                              </option>
-                            ))}
-                          </select>
+                            inputMode="numeric"
+                            placeholder="HH:MM:SS"
+                            maxLength={8}
+                            onChange={(event) => {
+                              setSplitText(
+                                formatSplitClockInput(event.target.value),
+                              );
+                              setSplitError(null);
+                            }}
+                            className="rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-1.5 font-mono text-sm text-neutral-100 focus:border-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
+                          />
                         </label>
-                      </div>
-                      {error ? (
-                        <p
-                          id={`edit-block-error-${block.id}`}
-                          role="alert"
-                          className="text-sm text-red-400"
-                        >
-                          {error}
-                        </p>
-                      ) : null}
-                      <div className="flex gap-2">
-                        <button
-                          type="submit"
-                          className="rounded-lg bg-neutral-100 px-4 py-1.5 text-sm font-semibold text-neutral-950 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
-                        >
-                          Save block
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(null)}
-                          className="rounded-lg border border-neutral-700 px-4 py-1.5 text-sm text-neutral-200 hover:border-neutral-500 focus:border-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </form>
-                  ) : null}
-                  <span id={`block-${block.id}-colour`} className="sr-only">
-                    {colour ? colour.name : ""}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+                        {splitError ? (
+                          <p
+                            id={`split-error-${block.id}`}
+                            role="alert"
+                            className="text-sm text-red-400"
+                          >
+                            {splitError}
+                          </p>
+                        ) : null}
+                        <div className="flex gap-2">
+                          <button
+                            type="submit"
+                            className="rounded-lg bg-neutral-100 px-4 py-1.5 text-sm font-semibold text-neutral-950 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
+                          >
+                            Split
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSplittingId(null)}
+                            className="rounded-lg border border-neutral-700 px-4 py-1.5 text-sm text-neutral-200 hover:border-neutral-500 focus:border-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    ) : null}
+                    {editingId === block.id ? (
+                      <form
+                        aria-label="Edit block"
+                        onSubmit={(event) => saveBlock(event, block)}
+                        className="grid w-full gap-3 pt-2"
+                      >
+                        <div className="flex flex-wrap gap-3">
+                          <label
+                            htmlFor={`edit-block-label-${block.id}`}
+                            className="grid gap-1 text-xs text-neutral-400"
+                          >
+                            Label
+                            <select
+                              id={`edit-block-label-${block.id}`}
+                              name="label"
+                              ref={editLabelRef}
+                              value={labelId}
+                              aria-invalid={error !== null}
+                              aria-describedby={
+                                error
+                                  ? `edit-block-error-${block.id}`
+                                  : undefined
+                              }
+                              onChange={(event) =>
+                                setLabelId(event.target.value)
+                              }
+                              className="rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-sm text-neutral-100 focus:border-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
+                            >
+                              {getEditLabelOptions(block, labels).map(
+                                (option) => (
+                                  <option key={option.id} value={option.id}>
+                                    {option.name}
+                                  </option>
+                                ),
+                              )}
+                            </select>
+                          </label>
+                        </div>
+                        {error ? (
+                          <p
+                            id={`edit-block-error-${block.id}`}
+                            role="alert"
+                            className="text-sm text-red-400"
+                          >
+                            {error}
+                          </p>
+                        ) : null}
+                        <div className="flex gap-2">
+                          <button
+                            type="submit"
+                            className="rounded-lg bg-neutral-100 px-4 py-1.5 text-sm font-semibold text-neutral-950 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
+                          >
+                            Save block
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingId(null)}
+                            className="rounded-lg border border-neutral-700 px-4 py-1.5 text-sm text-neutral-200 hover:border-neutral-500 focus:border-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    ) : null}
+                    <span id={`block-${block.id}-colour`} className="sr-only">
+                      {colour ? colour.name : ""}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
       </div>
     </section>

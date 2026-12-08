@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from '@/app/App'
@@ -194,19 +194,17 @@ describe('Labels', () => {
     await createLabel(user, 'Rest', 'Green')
     await user.click(screen.getByRole('button', { name: 'Work' }))
 
-    await user.click(screen.getByRole('button', { name: 'Manage labels' }))
-    await user.click(screen.getByRole('button', { name: 'Edit Work' }))
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Work' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Rename' }))
 
-    const form = screen.getByRole('form', { name: 'Edit Work' })
+    const form = screen.getByRole('form', { name: 'Rename Work' })
     const nameInput = within(form).getByRole('textbox', {
       name: 'Label name',
     })
 
     await user.clear(nameInput)
     await user.type(nameInput, 'Focus')
-    await user.click(
-      within(form).getByRole('button', { name: 'Save changes' }),
-    )
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
 
     const list = screen.getByRole('list', { name: 'Labels' })
     const items = within(list).getAllByRole('listitem')
@@ -229,15 +227,13 @@ describe('Labels', () => {
 
     await createLabel(user, 'Work', 'Blue')
     await user.click(screen.getByRole('button', { name: 'Work' }))
-    await user.click(screen.getByRole('button', { name: 'Manage labels' }))
-    await user.click(screen.getByRole('button', { name: 'Edit Work' }))
 
-    const form = screen.getByRole('form', { name: 'Edit Work' })
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Work' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Change color' }))
 
+    const form = screen.getByRole('form', { name: 'Change color for Work' })
     await user.click(within(form).getByRole('radio', { name: 'Amber' }))
-    await user.click(
-      within(form).getByRole('button', { name: 'Save changes' }),
-    )
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
 
     expect(
       screen.getByRole('button', { name: 'Work' }),
@@ -252,19 +248,18 @@ describe('Labels', () => {
 
     await createLabel(user, 'Work')
     await createLabel(user, 'Rest')
-    await user.click(screen.getByRole('button', { name: 'Manage labels' }))
-    await user.click(screen.getByRole('button', { name: 'Edit Work' }))
 
-    const form = screen.getByRole('form', { name: 'Edit Work' })
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Work' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Rename' }))
+
+    const form = screen.getByRole('form', { name: 'Rename Work' })
     const nameInput = within(form).getByRole('textbox', {
       name: 'Label name',
     })
 
     await user.clear(nameInput)
     await user.type(nameInput, '   ')
-    await user.click(
-      within(form).getByRole('button', { name: 'Save changes' }),
-    )
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
 
     expect(within(form).getByRole('alert')).toHaveTextContent(
       'Enter a label name.',
@@ -272,9 +267,7 @@ describe('Labels', () => {
 
     await user.clear(nameInput)
     await user.type(nameInput, 'rest')
-    await user.click(
-      within(form).getByRole('button', { name: 'Save changes' }),
-    )
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
 
     expect(within(form).getByRole('alert')).toHaveTextContent(
       'A label with that name already exists.',
@@ -293,69 +286,58 @@ describe('Label archive, restore, and undo', () => {
     act(() => runtime.clock.advance(SECOND_MS))
     await user.click(screen.getByRole('button', { name: 'Rest' }))
 
-    await user.click(screen.getByRole('button', { name: 'Manage labels' }))
-    await user.click(screen.getByRole('button', { name: 'Archive Work' }))
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Work' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
 
     expect(
       screen.queryByRole('button', { name: 'Work' }),
     ).not.toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', { name: /show earlier blocks/i }),
+    )
+
     expect(blockItems()).toHaveLength(2)
     expect(blockItems()[0]).toHaveTextContent('Work')
     expect(dayTotals()).not.toHaveTextContent('Work:')
     expect(dayTotals()).toHaveTextContent('Unaccounted:')
   })
 
-  it('restore makes an archived label selectable again', async () => {
-    const { user } = setup()
-
-    await createLabel(user, 'Work')
-
-    await user.click(screen.getByRole('button', { name: 'Manage labels' }))
-    await user.click(screen.getByRole('button', { name: 'Archive Work' }))
-    await user.click(screen.getByRole('button', { name: 'Restore Work' }))
-
-    expect(screen.getByRole('button', { name: 'Work' })).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Work' }))
-
-    expect(status()).toHaveTextContent('Work')
-  })
-
-  it('archives the active label and returns to Unaccounted', async () => {
+  it('deletes the active label and returns to Unaccounted', async () => {
     const { user } = setup()
 
     await createLabel(user, 'Work')
     await user.click(screen.getByRole('button', { name: 'Work' }))
 
-    await user.click(screen.getByRole('button', { name: 'Manage labels' }))
-    await user.click(screen.getByRole('button', { name: 'Archive Work' }))
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Work' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
 
     expect(status()).toHaveTextContent('Unaccounted')
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
   })
 
-  it('undoes an archive within the undo window and reactivates the label', async () => {
+  it('undoes a delete within the undo window and reactivates the label', async () => {
     const { user } = setup()
 
     await createLabel(user, 'Work')
     await user.click(screen.getByRole('button', { name: 'Work' }))
 
-    await user.click(screen.getByRole('button', { name: 'Manage labels' }))
-    await user.click(screen.getByRole('button', { name: 'Archive Work' }))
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Work' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
     await user.click(screen.getByRole('button', { name: 'Undo' }))
 
     expect(status()).toHaveTextContent('Work')
     expect(screen.getByRole('button', { name: 'Work' })).toBeInTheDocument()
   })
 
-  it('stops offering undo after the archive undo window closes', async () => {
+  it('stops offering undo after the delete undo window closes', async () => {
     const { runtime, user } = setup()
 
     await createLabel(user, 'Work')
     await user.click(screen.getByRole('button', { name: 'Work' }))
 
-    await user.click(screen.getByRole('button', { name: 'Manage labels' }))
-    await user.click(screen.getByRole('button', { name: 'Archive Work' }))
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Work' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
 
     act(() => runtime.clock.advance(6 * SECOND_MS))
 

@@ -1,4 +1,4 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { UNACCOUNTED_LABEL_ID } from "@/domain/labels";
@@ -37,6 +37,14 @@ async function createLabel(
 const status = () => screen.getByRole("status", { name: "Active label" });
 const blocksList = () => screen.getByRole("list", { name: "Blocks" });
 const blockItems = () => within(blocksList()).getAllByRole("listitem");
+
+async function expandEarlierBlocks(user: ReturnType<typeof userEvent.setup>) {
+  const toggle = screen.queryByRole("button", { name: /show earlier blocks/i });
+
+  if (toggle) {
+    await user.click(toggle);
+  }
+}
 const labelsList = () => screen.getByRole("list", { name: "Labels" });
 const selectedDayTotals = () =>
   screen.getByRole("list", { name: "Selected day totals" });
@@ -53,7 +61,7 @@ function storedState(storage: ReturnType<typeof createFakeStorage>) {
 
 describe("Unaccounted label", () => {
   it("seeds one built-in Unaccounted label on first launch and makes it active", async () => {
-    const { user } = setup();
+    setup();
 
     expect(status()).toHaveTextContent("Unaccounted");
     expect(blockItems()).toHaveLength(1);
@@ -70,13 +78,21 @@ describe("Unaccounted label", () => {
       within(labelsList()).getAllByRole("button", { name: "Unaccounted" }),
     ).toHaveLength(1);
 
-    await user.click(screen.getByRole("button", { name: "Manage labels" }));
+    fireEvent.contextMenu(
+      screen.getByRole("button", { name: "Unaccounted" }),
+    );
 
     expect(
-      screen.queryByRole("button", { name: "Edit Unaccounted" }),
+      screen.getByRole("menuitem", { name: "Deactivate" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: "Rename" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Archive Unaccounted" }),
+      screen.queryByRole("menuitem", { name: "Change color" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: "Delete" }),
     ).not.toBeInTheDocument();
   });
 
@@ -112,6 +128,9 @@ describe("Unaccounted label", () => {
     await user.keyboard("3");
 
     expect(status()).toHaveTextContent("Unaccounted");
+
+    await expandEarlierBlocks(user);
+
     expect(blockItems()).toHaveLength(2);
     expect(blockItems()[1]).toHaveTextContent("Unaccounted");
     expect(blockItems()[1]).toHaveTextContent(/ongoing/i);
@@ -127,6 +146,9 @@ describe("Unaccounted label", () => {
     act(() => runtime.clock.advance(30 * MINUTE_MS));
 
     expect(status()).toHaveTextContent("Unaccounted");
+
+    await expandEarlierBlocks(user);
+
     expect(blockItems()).toHaveLength(2);
     expect(blockItems()[0]).toHaveTextContent("Work");
     expect(blockItems()[0]).not.toHaveTextContent(/ongoing/i);
@@ -162,9 +184,12 @@ describe("Unaccounted label", () => {
       }),
     });
 
-    setup(now, storage);
+    const { user } = setup(now, storage);
 
     expect(status()).toHaveTextContent("Unaccounted");
+
+    await expandEarlierBlocks(user);
+
     expect(blockItems()).toHaveLength(2);
     expect(blockItems()[0]).toHaveTextContent("Work");
     expect(blockItems()[1]).toHaveTextContent("Unaccounted");

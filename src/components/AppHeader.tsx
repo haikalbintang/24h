@@ -39,7 +39,7 @@ export default function AppHeader({
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-5">
       <div className="flex items-center gap-2">
         <h1 className="text-xs font-semibold tracking-[0.28em] text-neutral-500 uppercase">
-          Day Labels
+          Day Seizer
         </h1>
         <button
           type="button"
@@ -52,7 +52,11 @@ export default function AppHeader({
         </button>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={onOpenAccount} className={accountButtonClass}>
+        <button
+          type="button"
+          onClick={onOpenAccount}
+          className={accountButtonClass}
+        >
           Account
         </button>
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
@@ -76,8 +80,8 @@ export default function AppHeader({
         <p>No import is available; an exported file cannot be restored here.</p>
         {!isSignedIn ? (
           <p>
-            Clearing site data is permanent and cannot be undone; keep an export as
-            a backup.
+            Clearing site data is permanent and cannot be undone; keep an export
+            as a backup.
           </p>
         ) : null}
       </div>

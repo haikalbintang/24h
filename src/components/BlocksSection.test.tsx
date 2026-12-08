@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import App from "@/app/App";
@@ -40,6 +40,14 @@ async function createLabel(
 const blocksList = () => screen.getByRole("list", { name: "Blocks" });
 const blockItems = () => within(blocksList()).getAllByRole("listitem");
 
+async function expandEarlierBlocks(user: ReturnType<typeof userEvent.setup>) {
+  const toggle = screen.queryByRole("button", { name: /show earlier blocks/i });
+
+  if (toggle) {
+    await user.click(toggle);
+  }
+}
+
 describe("Blocks", () => {
   it("opens a Block at the current second when a label is chosen", async () => {
     const { user } = setup();
@@ -76,6 +84,8 @@ describe("Blocks", () => {
     act(() => runtime.clock.advance(10 * SECOND_MS));
     await user.click(screen.getByRole("button", { name: "Rest" }));
 
+    await expandEarlierBlocks(user);
+
     const items = blockItems();
 
     expect(items).toHaveLength(2);
@@ -100,6 +110,9 @@ describe("Blocks", () => {
     expect(
       screen.getByRole("status", { name: "Active label" }),
     ).toHaveTextContent("Unaccounted");
+
+    await expandEarlierBlocks(user);
+
     expect(blockItems()).toHaveLength(2);
     expect(blockItems()[0]).toHaveTextContent("00:00:05");
     expect(blockItems()[0]).not.toHaveTextContent(/ongoing/i);
@@ -117,6 +130,8 @@ describe("Blocks", () => {
     act(() => runtime.clock.advance(30 * SECOND_MS));
     await user.click(screen.getByRole("button", { name: "Rest" }));
     act(() => runtime.clock.advance(15 * SECOND_MS));
+
+    await expandEarlierBlocks(user);
 
     const items = blockItems();
 
@@ -137,20 +152,19 @@ describe("Blocks", () => {
     await createLabel(user, "Work", "Blue");
     await user.click(screen.getByRole("button", { name: "Work" }));
 
-    // The label manager lives behind a collapsible panel.
-    await user.click(screen.getByRole("button", { name: "Manage labels" }));
-
-    await user.click(screen.getByRole("button", { name: "Edit Work" }));
-
-    const form = screen.getByRole("form", { name: "Edit Work" });
-    const nameInput = within(form).getByRole("textbox", { name: "Label name" });
-
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Work" }));
+    await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+    const renameForm = screen.getByRole("form", { name: "Rename Work" });
+    const nameInput = within(renameForm).getByRole("textbox", { name: "Label name" });
     await user.clear(nameInput);
     await user.type(nameInput, "Focus");
-    await user.click(within(form).getByRole("radio", { name: "Amber" }));
-    await user.click(
-      within(form).getByRole("button", { name: "Save changes" }),
-    );
+    await user.click(within(renameForm).getByRole("button", { name: "Save" }));
+
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Focus" }));
+    await user.click(screen.getByRole("menuitem", { name: "Change color" }));
+    const colourForm = screen.getByRole("form", { name: "Change color for Focus" });
+    await user.click(within(colourForm).getByRole("radio", { name: "Amber" }));
+    await user.click(within(colourForm).getByRole("button", { name: "Save" }));
 
     expect(blockItems()[0]).toHaveTextContent("Focus");
     expect(blockItems()[0]).toHaveAccessibleDescription("Amber");
@@ -219,6 +233,8 @@ describe("Blocks", () => {
 
     await user.keyboard("2");
 
+    await expandEarlierBlocks(user);
+
     expect(blockItems()).toHaveLength(2);
     expect(blockItems()[1]).toHaveTextContent("Work");
     expect(blockItems()[1]).toHaveTextContent("00:30:05");
@@ -226,7 +242,7 @@ describe("Blocks", () => {
   });
 });
 
-async function setupTwoBlocks() {
+async function setupTwoBlocks(expandEarlier = true) {
   const ctx = setup();
   const { runtime, user } = ctx;
 
@@ -237,6 +253,10 @@ async function setupTwoBlocks() {
   await user.click(screen.getByRole("button", { name: "Rest" }));
   act(() => runtime.clock.advance(10 * MINUTE_MS));
   await user.click(screen.getByRole("button", { name: "Rest" }));
+
+  if (expandEarlier) {
+    await expandEarlierBlocks(user);
+  }
 
   return ctx;
 }
@@ -274,6 +294,28 @@ const optionNames = (form: HTMLElement) =>
     .getAllByRole("option")
     .map((option) => option.textContent);
 
+describe("Earlier blocks", () => {
+  it("shows only the active Block until earlier Blocks are revealed", async () => {
+    const { user } = await setupTwoBlocks(false);
+
+    expect(blockItems()).toHaveLength(1);
+    expect(blockItems()[0]).toHaveTextContent("Unaccounted");
+    expect(blockItems()[0]).toHaveTextContent(/ongoing/i);
+
+    const toggle = screen.getByRole("button", { name: /show earlier blocks/i });
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveTextContent("2 blocks");
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(blockItems()).toHaveLength(3);
+    expect(blockItems()[0]).toHaveTextContent("Work");
+    expect(blockItems()[2]).toHaveTextContent("Unaccounted");
+  });
+});
+
 describe("Block corrections", () => {
   const dayTotals = () =>
     screen.getByRole("list", { name: "Selected day totals" });
@@ -301,8 +343,8 @@ describe("Block corrections", () => {
   it("offers every Label for a finished Block, active then archived alphabetically, with Unaccounted last", async () => {
     const { user } = await setupTwoBlocks();
 
-    await user.click(screen.getByRole("button", { name: "Manage labels" }));
-    await user.click(screen.getByRole("button", { name: "Archive Work" }));
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Work" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
 
     const form = await openBlockEditForm(user, 1);
 
@@ -323,8 +365,8 @@ describe("Block corrections", () => {
   it("offers only non-archived Labels for the active Block, alphabetically with Unaccounted last", async () => {
     const { user } = await setupTwoBlocks();
 
-    await user.click(screen.getByRole("button", { name: "Manage labels" }));
-    await user.click(screen.getByRole("button", { name: "Archive Work" }));
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Work" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
 
     const form = await openBlockEditForm(user, 2);
 

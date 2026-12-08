@@ -45,6 +45,14 @@ const status = () => screen.getByRole('status', { name: 'Active label' })
 const blocksList = () => screen.getByRole('list', { name: 'Blocks' })
 const blockItems = () => within(blocksList()).getAllByRole('listitem')
 
+async function expandEarlierBlocks(user: ReturnType<typeof userEvent.setup>) {
+  const toggle = screen.queryByRole('button', { name: /show earlier blocks/i })
+
+  if (toggle) {
+    await user.click(toggle)
+  }
+}
+
 describe('Persistence', () => {
   it('saves the versioned document after a mutation', async () => {
     const storage = createFakeStorage()
@@ -109,6 +117,8 @@ describe('Persistence', () => {
     expect(
       screen.getByRole('timer', { name: 'Day clock' }),
     ).toHaveTextContent('01:30:00')
+
+    await expandEarlierBlocks(user)
 
     const items = blockItems()
 

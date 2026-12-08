@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeAuthAdapter } from '@/testing/auth'
@@ -355,13 +355,13 @@ describe('Sync Shared state integration', () => {
     act(() => {
       runtime.clock.advance(300)
     })
-    await user.click(screen.getByRole('button', { name: 'Manage labels' }))
-    await user.click(screen.getByRole('button', { name: 'Edit Initial Name' }))
-    const form = screen.getByRole('form', { name: 'Edit Initial Name' })
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Initial Name' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Rename' }))
+    const form = screen.getByRole('form', { name: 'Rename Initial Name' })
     const nameInput = within(form).getByRole('textbox', { name: 'Label name' })
     await user.clear(nameInput)
     await user.type(nameInput, 'Client A Rename')
-    await user.click(within(form).getByRole('button', { name: 'Save changes' }))
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
 
     // Advance 2s debounce to push
     await act(async () => {
@@ -576,7 +576,7 @@ describe('Sync Shared state integration', () => {
       },
     })
 
-    setup({ now: t0, storage, sync })
+    const { user } = setup({ now: t0, storage, sync })
 
     // Auto-keep advances only the local Heartbeat, so the remote Label
     // switch still wins the merge.
@@ -585,6 +585,10 @@ describe('Sync Shared state integration', () => {
     })
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', { name: /show earlier blocks/i }),
+    )
 
     const items = within(screen.getByRole('list', { name: 'Blocks' })).getAllByRole('listitem')
     expect(items).toHaveLength(2)

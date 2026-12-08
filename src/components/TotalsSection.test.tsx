@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import App from "@/app/App";
@@ -41,6 +41,10 @@ const selectedDayTotals = () =>
 
 const sevenDayTotals = () =>
   screen.getByRole("table", { name: "Seven day totals" });
+
+async function openSevenDayTotals(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Seven day totals" }));
+}
 
 const timeline = () => screen.getByRole("list", { name: "Timeline" });
 
@@ -96,6 +100,7 @@ describe("Totals", () => {
     await user.click(screen.getByRole("button", { name: "Work" }));
     act(() => runtime.clock.advance(30 * MINUTE_MS));
 
+    await openSevenDayTotals(user);
     const table = sevenDayTotals();
     const rows = within(table).getAllByRole("row");
     // header + Work + Unaccounted
@@ -129,6 +134,7 @@ describe("Totals", () => {
     act(() => runtime.clock.advance(150 * MINUTE_MS)); // 2h 30m
     await user.click(screen.getByRole("button", { name: "Study" }));
 
+    await openSevenDayTotals(user);
     const table = sevenDayTotals();
     const rows = within(table).getAllByRole("row");
     const studyRow = rows.find((row) => within(row).queryByText("Study"));
@@ -188,8 +194,8 @@ describe("Totals", () => {
     act(() => runtime.clock.advance(30 * MINUTE_MS));
 
     // Archive Work
-    await user.click(screen.getByRole("button", { name: "Manage labels" }));
-    await user.click(screen.getByRole("button", { name: "Archive Work" }));
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Work" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
 
     // Selected day legend: Work is absent, Rest is present, Unaccounted is 30m (Work's time folded in)
     expect(selectedDayTotals()).not.toHaveTextContent("Work:");
@@ -203,6 +209,7 @@ describe("Totals", () => {
     expect(pieStyle).toMatch(/525252|82,\s*82,\s*82/); // Unaccounted colour
 
     // Seven day totals: Work is absent, Rest shows 30m total, Unaccounted is last
+    await openSevenDayTotals(user);
     const sevenRows = within(sevenDayTotals()).getAllByRole("row").slice(1);
     expect(sevenDayTotals()).not.toHaveTextContent("Work");
     const restRow = sevenRows.find((row) => within(row).queryByText("Rest"));
@@ -218,6 +225,10 @@ describe("Totals", () => {
     expect(segments.some((s) => s.getAttribute("data-label") === "label-1")).toBe(false);
 
     // Blocks list: Work remains visible with its original label
+    const toggle = screen.queryByRole("button", {
+      name: /show earlier blocks/i,
+    });
+    if (toggle) await user.click(toggle);
     const blockListItems = within(blocks()).getAllByRole("listitem");
     expect(blockListItems[0]).toHaveTextContent("Work");
     expect(blockListItems[1]).toHaveTextContent("Rest");

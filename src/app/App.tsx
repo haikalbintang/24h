@@ -87,7 +87,6 @@ export default function App({ runtime }: AppProps) {
     createLabel,
     renameLabel,
     archiveLabel,
-    restoreLabel,
     undoArchive,
     undoError,
     archiveUndoVisible,
@@ -239,7 +238,6 @@ export default function App({ runtime }: AppProps) {
           onCreateLabel={createLabel}
           onRenameLabel={renameLabel}
           onArchiveLabel={archiveLabel}
-          onRestoreLabel={restoreLabel}
         />
         <TotalsSection
           labels={persisted.shared.labels}
