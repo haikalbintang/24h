@@ -15,7 +15,7 @@ import {
 } from "@/domain/totals";
 
 const HOUR_MS = 60 * 60 * 1000;
-const MIN_VISIBLE_HOURS = 1;
+const MIN_VISIBLE_HOURS = 4;
 const MAX_VISIBLE_HOURS = 24;
 const TICK_COUNT = 5;
 
@@ -56,8 +56,7 @@ export default function TimelineSection({
     dayStart: number;
     at: number | null;
   }>({ dayStart, at: null });
-  const center =
-    pannedCenter.dayStart === dayStart ? pannedCenter.at : null;
+  const center = pannedCenter.dayStart === dayStart ? pannedCenter.at : null;
 
   const window = timelineWindowAround(
     dayStart,
@@ -165,14 +164,10 @@ export default function TimelineSection({
           >
             {segments.map((segment) => {
               const label = segment.labelId
-                ? labels.find(
-                    (candidate) => candidate.id === segment.labelId,
-                  )
+                ? labels.find((candidate) => candidate.id === segment.labelId)
                 : undefined;
-              const left =
-                ((segment.start - window.start) / windowMs) * 100;
-              const width =
-                ((segment.end - segment.start) / windowMs) * 100;
+              const left = ((segment.start - window.start) / windowMs) * 100;
+              const width = ((segment.end - segment.start) / windowMs) * 100;
               const backgroundColor = isUnaccountedLabelId(segment.labelId)
                 ? UNACCOUNTED_VISUAL_COLOUR
                 : label
@@ -228,9 +223,7 @@ export default function TimelineSection({
             className="flex justify-between font-mono text-xs text-neutral-500"
           >
             {ticks.map((tick) => (
-              <span key={tick}>
-                {formatClock(tick - dayStart).slice(0, 5)}
-              </span>
+              <span key={tick}>{formatClock(tick - dayStart).slice(0, 5)}</span>
             ))}
           </div>
         </div>
