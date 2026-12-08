@@ -137,7 +137,7 @@ export default function TimelineSection({
             }}
             aria-label="Timeline zoom"
             aria-valuetext={`${visibleHours} hour${visibleHours === 1 ? "" : "s"} visible`}
-            className="w-28 accent-neutral-300 sm:w-36"
+            className="timeline-zoom w-28 sm:w-36"
           />
           <span
             aria-hidden="true"

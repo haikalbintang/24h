@@ -36,10 +36,10 @@ export default function AppHeader({
   isSignedIn = false,
 }: AppHeaderProps) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-5">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-3">
       <div className="flex items-center gap-2">
         <h1 className="text-xs font-semibold tracking-[0.28em] text-neutral-500 uppercase">
-          Day Seizer
+          Seizr
         </h1>
         <button
           type="button"
@@ -76,15 +76,19 @@ export default function AppHeader({
         </select>
         <ExportMenu onExportJson={onExportJson} onExportCsv={onExportCsv} />
       </div>
-      <div className="flex w-full flex-col gap-0.5 text-xs text-neutral-500">
-        <p>No import is available; an exported file cannot be restored here.</p>
-        {!isSignedIn ? (
+      {false && (
+        <div className="flex w-full flex-col gap-0.5 text-xs text-neutral-500">
           <p>
-            Clearing site data is permanent and cannot be undone; keep an export
-            as a backup.
+            No import is available; an exported file cannot be restored here.
           </p>
-        ) : null}
-      </div>
+          {!isSignedIn ? (
+            <p>
+              Clearing site data is permanent and cannot be undone; keep an
+              export as a backup.
+            </p>
+          ) : null}
+        </div>
+      )}
     </header>
   );
 }

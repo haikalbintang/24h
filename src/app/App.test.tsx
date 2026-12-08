@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -12,6 +12,8 @@ const DAY_MS = 24 * HOUR_MS;
 
 const at = (iso: string) => new Date(iso).getTime();
 const dayClock = () => screen.getByRole("timer", { name: "Day clock" });
+const showDayClock = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Show day clock" }));
 
 describe("Day clock", () => {
   it("renders with the browser clock without repeatedly updating", () => {
@@ -23,10 +25,43 @@ describe("Day clock", () => {
 
       render(<App runtime={runtime} />);
 
+      expect(
+        screen.getByRole("button", { name: "Show day clock" }),
+      ).toBeInTheDocument();
+      showDayClock();
       expect(dayClock()).toBeInTheDocument();
     } finally {
       dateNow.mockRestore();
     }
+  });
+
+  it("remembers the chosen Day clock view across reloads", () => {
+    const storage = createFakeStorage();
+    const firstRender = render(
+      <App runtime={createTestRuntime(at("2026-03-08T05:30:00.000Z"), storage)} />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Show day clock" }),
+    ).toHaveTextContent("Sun, 8th Mar 2026");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show day clock" }));
+
+    expect(dayClock()).toHaveTextContent("00:30:00");
+
+    firstRender.unmount();
+
+    render(
+      <App runtime={createTestRuntime(at("2026-03-08T05:30:00.000Z"), storage)} />,
+    );
+
+    expect(dayClock()).toHaveTextContent("00:30:00");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show day label" }));
+
+    expect(
+      screen.getByRole("button", { name: "Show day clock" }),
+    ).toHaveTextContent("Sun, 8th Mar 2026");
   });
 
   it("shows elapsed time since the local midnight before first launch", () => {
@@ -34,6 +69,7 @@ describe("Day clock", () => {
 
     render(<App runtime={runtime} />);
 
+    showDayClock();
     expect(dayClock()).toHaveTextContent("00:30:00"); //Checks that the clock shows 30 minutes past midnight
     expect(screen.getByText("Mar 8, 2026")).toBeInTheDocument();
   });
@@ -51,6 +87,7 @@ describe("Day clock", () => {
 
     render(<App runtime={runtime} />);
 
+    showDayClock();
     act(() => runtime.clock.advance(SECOND_MS));
     expect(dayClock()).toHaveTextContent("00:30:01");
 
@@ -63,6 +100,7 @@ describe("Day clock", () => {
 
     render(<App runtime={runtime} />);
 
+    showDayClock();
     expect(dayClock()).toHaveTextContent("00:00:00");
 
     act(() => runtime.clock.advance(DAY_MS - SECOND_MS));
@@ -81,6 +119,7 @@ describe("Day clock", () => {
     );
     const firstRender = render(<App runtime={firstRuntime} />);
 
+    showDayClock();
     expect(dayClock()).toHaveTextContent("00:30:00");
 
     firstRender.unmount();
@@ -91,6 +130,7 @@ describe("Day clock", () => {
     );
     render(<App runtime={secondRuntime} />);
 
+    showDayClock();
     expect(dayClock()).toHaveTextContent("23:30:00");
     expect(screen.getByText("Mar 8, 2026")).toBeInTheDocument();
 
@@ -108,6 +148,7 @@ describe("Day clock", () => {
     );
     const firstRender = render(<App runtime={firstRuntime} />);
 
+    showDayClock();
     expect(dayClock()).toHaveTextContent("00:30:00");
     expect(screen.getByText("Nov 1, 2026")).toBeInTheDocument();
 
@@ -119,6 +160,7 @@ describe("Day clock", () => {
     );
     render(<App runtime={secondRuntime} />);
 
+    showDayClock();
     expect(dayClock()).toHaveTextContent("23:30:00");
     expect(screen.getByText("Nov 1, 2026")).toBeInTheDocument();
 
@@ -133,6 +175,7 @@ describe("Day clock", () => {
 
     render(<App runtime={runtime} />);
 
+    showDayClock();
     act(() => runtime.clock.advance(30 * HOUR_MS));
 
     expect(dayClock()).toHaveTextContent("06:30:00");

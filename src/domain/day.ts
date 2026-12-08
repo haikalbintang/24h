@@ -15,6 +15,38 @@ export function formatCompactDayLabel(midpoint: number): string {
   }).format(new Date(midpoint));
 }
 
+function ordinalSuffix(day: number): string {
+  const lastTwo = day % 100;
+
+  if (lastTwo >= 11 && lastTwo <= 13) {
+    return "th";
+  }
+
+  switch (day % 10) {
+    case 1:
+      return "st";
+    case 2:
+      return "nd";
+    case 3:
+      return "rd";
+    default:
+      return "th";
+  }
+}
+
+export function formatLongDayLabel(midpoint: number): string {
+  const date = new Date(midpoint);
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+  }).format(date);
+  const month = new Intl.DateTimeFormat("en-US", { month: "long" }).format(
+    date,
+  );
+  const day = date.getDate();
+
+  return `${weekday}, ${day}${ordinalSuffix(day)} ${month} ${date.getFullYear()}`;
+}
+
 export function localMidnightBefore(timestamp: number): number {
   const date = new Date(timestamp);
   date.setHours(0, 0, 0, 0);

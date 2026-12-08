@@ -212,39 +212,37 @@ export default function BlocksSection({
       aria-labelledby="blocks-heading"
       className="grid gap-6 border-t border-neutral-800 py-6"
     >
-      <h2
-        id="blocks-heading"
-        className="text-xs font-semibold tracking-[0.28em] text-neutral-400 uppercase"
-      >
-        Blocks
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2
+          id="blocks-heading"
+          className="text-xs font-semibold tracking-[0.28em] text-neutral-400 uppercase"
+        >
+          Blocks
+        </h2>
+        {hasEarlier ? (
+          <button
+            type="button"
+            aria-expanded={showEarlier}
+            aria-controls="blocks-list"
+            onClick={() => setShowEarlier((current) => !current)}
+            className="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900/30 px-3 py-1.5 text-left text-sm text-neutral-300 transition-colors hover:border-neutral-700 hover:bg-neutral-900/60 focus:border-neutral-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
+          >
+            <ChevronIcon open={showEarlier} />
+            <span className="text-xs font-medium text-neutral-200">
+              {showEarlier ? "Hide earlier blocks" : "Show earlier blocks"}
+            </span>
+            <span className="shrink-0 text-xs tabular-nums text-neutral-500">
+              {earlierBlocks.length}{" "}
+              {earlierBlocks.length === 1 ? "block" : "blocks"}
+            </span>
+          </button>
+        ) : null}
+      </div>
       <div id="blocks-panel" data-tour="blocks" className="grid gap-3">
         {todaysBlocks.length === 0 ? (
           <p className="text-sm text-neutral-400">No blocks yet.</p>
         ) : (
           <>
-            {hasEarlier ? (
-              <button
-                type="button"
-                aria-expanded={showEarlier}
-                aria-controls="blocks-list"
-                onClick={() => setShowEarlier((current) => !current)}
-                className="flex w-full items-center justify-between gap-3 rounded-lg border border-neutral-800 bg-neutral-900/30 px-3 py-2 text-left text-sm text-neutral-300 transition-colors hover:border-neutral-700 hover:bg-neutral-900/60 focus:border-neutral-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600 sm:px-4"
-              >
-                <span className="flex items-center gap-2">
-                  <ChevronIcon open={showEarlier} />
-                  <span className="text-xs font-medium text-neutral-200">
-                    {showEarlier
-                      ? "Hide earlier blocks"
-                      : "Show earlier blocks"}
-                  </span>
-                </span>
-                <span className="shrink-0 text-xs tabular-nums text-neutral-500">
-                  {earlierBlocks.length}{" "}
-                  {earlierBlocks.length === 1 ? "block" : "blocks"}
-                </span>
-              </button>
-            ) : null}
             <ul id="blocks-list" aria-label="Blocks" className="grid gap-2">
               {visibleBlocks.map((block) => {
                 const label = labelMap.get(block.labelId);
@@ -252,7 +250,7 @@ export default function BlocksSection({
                 const startLabel = formatClock(block.start - dayStart);
                 const endLabel =
                   block.end === null
-                    ? "Ongoing"
+                    ? formatClock(now - dayStart)
                     : formatClock(block.end - dayStart);
                 const duration = formatClock(getBlockDuration(block, now));
 

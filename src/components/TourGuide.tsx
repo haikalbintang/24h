@@ -61,7 +61,7 @@ const TOUR_STEPS: Array<Step> = [
     placement: "bottom",
     title: "The Day clock",
     content:
-      "A Day runs for exactly 24 hours from the Anchor — the local midnight of your first launch. This clock measures the current one, always counting up from 00:00:00.",
+      "A Day runs for exactly 24 hours from the Anchor — the local midnight of your first launch. Tap the Day label to switch it for a clock that counts the current Day up from 00:00:00.",
   },
   {
     target: '[data-tour="labels"]',

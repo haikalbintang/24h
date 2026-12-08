@@ -117,7 +117,9 @@ export default function TotalsSection(props: TotalsSectionProps) {
 
   // Sort labels descending by total duration
   const sortedLabels = props.labels
-    .filter((label) => !isUnaccountedLabelId(label.id) && !isLabelArchived(label))
+    .filter(
+      (label) => !isUnaccountedLabelId(label.id) && !isLabelArchived(label),
+    )
     .sort((a, b) => {
       const totalA = totals.get(a.id) ?? 0;
       const totalB = totals.get(b.id) ?? 0;
@@ -167,91 +169,91 @@ export default function TotalsSection(props: TotalsSectionProps) {
       </h2>
 
       <div id="totals-panel" data-tour="totals">
-          <div className="mt-4 grid gap-4 rounded-xl border border-neutral-800 bg-neutral-900/60 p-5 sm:px-8">
-            <h3 className="text-sm font-semibold text-neutral-200">Selected day</h3>
-            <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
-              <div className="flex justify-center lg:pl-6 lg:pr-8">
-                <div
-                  role="img"
-                  aria-label="Selected day pie chart"
-                  className="aspect-square w-full max-w-64 shrink-0 rounded-full border border-neutral-700 bg-neutral-950 shadow-inner forced-color-adjust-none sm:h-56 sm:w-56 sm:max-w-none md:h-72 md:w-72 lg:h-86 lg:w-86"
-                  style={{ backgroundImage: pieBackground }}
-                />
-              </div>
-              <ul aria-label="Selected day totals" className="grid min-w-0 gap-2">
-                {sortedLabels.map((label) => {
-                  const isActive = label.id === runningLabelId;
+        <div className="mt-4 grid gap-4 rounded-xl border border-neutral-800 bg-neutral-900/60 p-5 sm:px-8">
+          <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
+            <div className="flex justify-center lg:pl-6 lg:pr-8">
+              <div
+                role="img"
+                aria-label="Selected day pie chart"
+                className="aspect-square w-full max-w-64 shrink-0 rounded-full border border-neutral-700 bg-neutral-950 shadow-inner forced-color-adjust-none sm:h-56 sm:w-56 sm:max-w-none md:h-72 md:w-72 lg:h-86 lg:w-86"
+                style={{ backgroundImage: pieBackground }}
+              />
+            </div>
+            <ul aria-label="Selected day totals" className="grid min-w-0 gap-2">
+              {sortedLabels.map((label) => {
+                const isActive = label.id === runningLabelId;
 
-                  return (
-                    <li
-                      key={label.id}
-                      data-active={isActive ? "true" : undefined}
-                      className={`flex items-center justify-between gap-3 py-1.5 text-sm ${isActive
+                return (
+                  <li
+                    key={label.id}
+                    data-active={isActive ? "true" : undefined}
+                    className={`flex items-center justify-between gap-3 py-1.5 text-sm ${
+                      isActive
                         ? "rounded-lg border border-neutral-700 bg-neutral-800/80 px-3 font-medium text-neutral-50"
                         : "text-neutral-200 px-3"
-                        }`}
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span
-                          aria-hidden="true"
-                          className="h-3 w-3 shrink-0 rounded-full forced-color-adjust-none"
-                          style={{
-                            backgroundColor: getLabelColour(label.colourId).value,
-                          }}
-                        />
-                        <span className="truncate">{label.name}: </span>
-                      </span>
-                      <span className="shrink-0 font-mono text-xs tabular-nums sm:text-sm">
-                        {formatClock(totals.get(label.id) ?? 0)}
-                      </span>
-                    </li>
-                  );
-                })}
-                <li className="px-3 flex items-center justify-between gap-3 border-t border-neutral-800 pt-3 text-sm text-neutral-400">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className={`h-3 w-3 shrink-0 forced-color-adjust-none ${UNACCOUNTED_MARKER_CLASS}`}
-                    />
-                    <span className="truncate">Unaccounted: </span>
-                  </span>
-                  <span className="shrink-0 font-mono text-xs tabular-nums sm:text-sm">
-                    {formatClock(unaccounted)}
-                  </span>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-3 rounded-xl border border-neutral-800 bg-neutral-900/60 p-5">
-            <h3 className="text-sm font-semibold text-neutral-200">
-              <button
-                type="button"
-                aria-expanded={isSevenDayOpen}
-                aria-controls="seven-day-totals-panel"
-                onClick={() => setIsSevenDayOpen((open) => !open)}
-                className="flex min-h-6 w-full items-center gap-2 py-1 text-left hover:text-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`inline-block motion-safe:transition-transform ${isSevenDayOpen ? "rotate-90" : ""}`}
-                >
-                  ▸
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="h-3 w-3 shrink-0 rounded-full forced-color-adjust-none"
+                        style={{
+                          backgroundColor: getLabelColour(label.colourId).value,
+                        }}
+                      />
+                      <span className="truncate">{label.name}: </span>
+                    </span>
+                    <span className="shrink-0 font-mono text-xs tabular-nums sm:text-sm">
+                      {formatClock(totals.get(label.id) ?? 0)}
+                    </span>
+                  </li>
+                );
+              })}
+              <li className="px-3 flex items-center justify-between gap-3 border-t border-neutral-800 pt-3 text-sm text-neutral-400">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className={`h-3 w-3 shrink-0 forced-color-adjust-none ${UNACCOUNTED_MARKER_CLASS}`}
+                  />
+                  <span className="truncate">Unaccounted: </span>
                 </span>
-                Seven day totals
-              </button>
-            </h3>
-            {isSevenDayOpen ? (
-              <div
-                id="seven-day-totals-panel"
-                tabIndex={0}
-                className="overflow-x-auto overflow-y-hidden rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
+                <span className="shrink-0 font-mono text-xs tabular-nums sm:text-sm">
+                  {formatClock(unaccounted)}
+                </span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 rounded-xl border border-neutral-800 bg-neutral-900/60 p-5">
+          <h3 className="text-sm font-semibold text-neutral-200">
+            <button
+              type="button"
+              aria-expanded={isSevenDayOpen}
+              aria-controls="seven-day-totals-panel"
+              onClick={() => setIsSevenDayOpen((open) => !open)}
+              className="flex min-h-6 w-full items-center gap-2 py-1 text-left hover:text-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
+            >
+              <span
+                aria-hidden="true"
+                className={`inline-block motion-safe:transition-transform ${isSevenDayOpen ? "rotate-90" : ""}`}
               >
-                <div
-                  aria-label="Seven day totals"
-                  role="table"
-                  className="grid min-w-[36rem] gap-3 text-sm"
-                >
+                ▸
+              </span>
+              Seven day totals
+            </button>
+          </h3>
+          {isSevenDayOpen ? (
+            <div
+              id="seven-day-totals-panel"
+              tabIndex={0}
+              className="overflow-x-auto overflow-y-hidden rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
+            >
+              <div
+                aria-label="Seven day totals"
+                role="table"
+                className="grid min-w-[36rem] gap-3 text-sm"
+              >
                 <div
                   role="row"
                   className="grid items-end gap-2 text-[11px] font-medium text-neutral-500"
@@ -321,7 +323,9 @@ export default function TotalsSection(props: TotalsSectionProps) {
                         aria-label={`${row.name} scale: 0 to ${formatClock(maxDailyMs)}`}
                         className="flex h-40 flex-col justify-between border-r border-neutral-800 pr-2 text-right font-sans text-[11px] font-medium leading-none tabular-nums text-neutral-500 sm:font-mono sm:text-xs sm:font-normal"
                       >
-                        <span aria-hidden="true">{formatScale(maxDailyMs)}</span>
+                        <span aria-hidden="true">
+                          {formatScale(maxDailyMs)}
+                        </span>
                         <span aria-hidden="true">
                           {formatScale(maxDailyMs / 2)}
                         </span>
@@ -330,7 +334,10 @@ export default function TotalsSection(props: TotalsSectionProps) {
                       {row.dailyMs.map((ms, i) => {
                         const heightPct =
                           maxDailyMs > 0
-                            ? Math.max(0, Math.min(100, (ms / maxDailyMs) * 100))
+                            ? Math.max(
+                                0,
+                                Math.min(100, (ms / maxDailyMs) * 100),
+                              )
                             : 0;
                         // Text fits inside the bar once it is at least ~1/5 of the column height.
                         const labelInside = heightPct >= 20;
@@ -362,16 +369,17 @@ export default function TotalsSection(props: TotalsSectionProps) {
                             {ms > 0 ? (
                               <span
                                 aria-hidden="true"
-                                className={`absolute inset-x-0 flex justify-center font-sans text-[11px] font-medium leading-tight tabular-nums sm:font-mono sm:text-xs sm:font-normal sm:leading-none ${labelInside
-                                  ? "bottom-1 text-neutral-50 [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]"
-                                  : "text-neutral-400"
-                                  }`}
+                                className={`absolute inset-x-0 flex justify-center font-sans text-[11px] font-medium leading-tight tabular-nums sm:font-mono sm:text-xs sm:font-normal sm:leading-none ${
+                                  labelInside
+                                    ? "bottom-1 text-neutral-50 [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]"
+                                    : "text-neutral-400"
+                                }`}
                                 style={
                                   labelInside
                                     ? undefined
                                     : {
-                                      bottom: `calc(${heightPct}% + 0.25rem)`,
-                                    }
+                                        bottom: `calc(${heightPct}% + 0.25rem)`,
+                                      }
                                 }
                               >
                                 {hours > 0 && minutes > 0 ? (
@@ -402,10 +410,10 @@ export default function TotalsSection(props: TotalsSectionProps) {
                     </div>
                   );
                 })}
-                </div>
               </div>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
+        </div>
       </div>
     </section>
   );

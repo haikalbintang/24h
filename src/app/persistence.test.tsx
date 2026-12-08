@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from './App'
@@ -114,6 +114,8 @@ describe('Persistence', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
     expect(screen.getByRole('button', { name: 'Work' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show day clock' }))
     expect(
       screen.getByRole('timer', { name: 'Day clock' }),
     ).toHaveTextContent('01:30:00')
@@ -172,6 +174,7 @@ describe('Persistence', () => {
 
     render(<App runtime={runtime} />)
 
+    fireEvent.click(screen.getByRole('button', { name: 'Show day clock' }))
     expect(
       screen.getByRole('timer', { name: 'Day clock' }),
     ).toHaveTextContent('00:30:00')
@@ -236,6 +239,26 @@ describe('schema v2 structure', () => {
         session: null,
       },
     })
+  })
+
+  it('restores the stored Day clock view', () => {
+    const now = at('2026-03-08T05:30:00.000Z')
+    const state = createFreshPersistedState(now)
+    state.device.dayClockView = 'clock'
+
+    const decoded = decodePersistedState(JSON.stringify(state), now)
+
+    expect(decoded?.device.dayClockView).toBe('clock')
+  })
+
+  it('rejects an unknown Day clock view', () => {
+    const now = at('2026-03-08T05:30:00.000Z')
+    const state = createFreshPersistedState(now) as unknown as {
+      device: Record<string, unknown>
+    }
+    state.device.dayClockView = 'sideways'
+
+    expect(decodePersistedState(JSON.stringify(state), now)).toBeNull()
   })
 
   it('decodes a valid schema v2 document', () => {

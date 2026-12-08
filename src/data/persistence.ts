@@ -12,6 +12,11 @@ import type { Label, LabelColourId, LabelId } from '@/domain/labels'
 import { localMidnightBefore } from '@/domain/day'
 import type { Runtime } from './runtime'
 import { THEME_DARK, THEME_LIGHT, type ThemeId } from './theme'
+import {
+  DAY_CLOCK_VIEW_CLOCK,
+  DAY_CLOCK_VIEW_LABEL,
+  type DayClockView,
+} from './dayClockView'
 import type { AccountSession } from './auth'
 
 export const STATE_STORAGE_KEY = 'day-labels.state.v2'
@@ -35,6 +40,8 @@ export interface DeviceState {
   syncedAccountId?: string
   /** Whether the guided tour has been shown to an end on this device. */
   tourSeen?: boolean
+  /** Which text the Day clock shows; the Day label is the default. */
+  dayClockView?: DayClockView
 }
 
 export interface PersistedDocumentV2 {
@@ -192,6 +199,13 @@ function parsePersistedStateV2(
   if (device.theme !== THEME_DARK && device.theme !== THEME_LIGHT) {
     return null
   }
+  if (
+    device.dayClockView !== undefined &&
+    device.dayClockView !== DAY_CLOCK_VIEW_LABEL &&
+    device.dayClockView !== DAY_CLOCK_VIEW_CLOCK
+  ) {
+    return null
+  }
 
   let session: AccountSession | null = null
   if (device.session !== undefined && device.session !== null) {
@@ -253,6 +267,10 @@ function parsePersistedStateV2(
           ? { syncedAccountId: device.syncedAccountId }
           : {}),
         ...(device.tourSeen === true ? { tourSeen: true } : {}),
+        ...(device.dayClockView === DAY_CLOCK_VIEW_LABEL ||
+        device.dayClockView === DAY_CLOCK_VIEW_CLOCK
+          ? { dayClockView: device.dayClockView }
+          : {}),
       },
     },
     now,

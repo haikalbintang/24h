@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { UNACCOUNTED_LABEL_ID } from "@/domain/labels";
+import { formatLongDayLabel } from "@/domain/day";
 import type { SharedState } from "@/data/persistence";
 import FirstSignInPrompt from "@/components/FirstSignInPrompt";
 import LabelsSection from "@/components/LabelsSection";
@@ -26,6 +27,8 @@ import { useSession } from "@/hooks/useSession";
 import { useExportActions } from "@/hooks/useExportActions";
 import { useTheme } from "@/hooks/useTheme";
 import { useSyncCoordinator } from "@/hooks/useSyncCoordinator";
+import { useDayClockView } from "@/hooks/useDayClockView";
+import { DAY_CLOCK_VIEW_LABEL } from "@/data/dayClockView";
 import type { Runtime } from "@/data/runtime";
 
 export interface AppProps {
@@ -39,14 +42,14 @@ export default function App({ runtime }: AppProps) {
   const now = useSyncExternalStore(
     runtime.clock.subscribe,
     runtime.clock.now,
-    runtime.clock.now
+    runtime.clock.now,
   );
   const { day, selectedDay, dayOptions, selectDay, rebaseForAnchor } =
     useDayView(anchor, now);
 
   const [accountOpen, setAccountOpen] = useState(false);
   const [tourRunning, setTourRunning] = useState(
-    () => !persisted.device.tourSeen
+    () => !persisted.device.tourSeen,
   );
 
   const {
@@ -80,7 +83,7 @@ export default function App({ runtime }: AppProps) {
       lastSeen,
       persisted.shared.anchor,
       persisted.shared.labels,
-    ]
+    ],
   );
 
   const {
@@ -118,7 +121,7 @@ export default function App({ runtime }: AppProps) {
       });
       adoptMergedLabels(merged.labels);
     },
-    [adoptExternalState, adoptMergedLabels, rebaseForAnchor, setPersisted]
+    [adoptExternalState, adoptMergedLabels, rebaseForAnchor, setPersisted],
   );
 
   const { markDirty, firstSignIn, handoffReady } = useSyncCoordinator({
@@ -185,9 +188,11 @@ export default function App({ runtime }: AppProps) {
     runtime,
     currentShared,
     persisted.device,
-    now
+    now,
   );
   const { toggleTheme } = useTheme(setPersisted);
+  const { toggleDayClockView } = useDayClockView(setPersisted);
+  const dayClockView = persisted.device.dayClockView ?? DAY_CLOCK_VIEW_LABEL;
 
   return (
     <main
@@ -195,7 +200,7 @@ export default function App({ runtime }: AppProps) {
       data-theme={persisted.device.theme}
     >
       <div
-        className="mx-auto flex min-h-screen min-h-dvh w-full max-w-5xl flex-col px-6 py-8 sm:px-10"
+        className="mx-auto flex min-h-screen min-h-dvh w-full max-w-5xl flex-col px-6 py-4 sm:px-10"
         inert={accountOpen || firstSignIn !== null}
       >
         <AppHeader
@@ -211,7 +216,12 @@ export default function App({ runtime }: AppProps) {
           isSignedIn={persisted.device.session !== null}
         />
 
-        <DayClock clock={day.clock} />
+        <DayClock
+          clock={day.clock}
+          label={formatLongDayLabel(day.midpoint)}
+          view={dayClockView}
+          onToggle={toggleDayClockView}
+        />
 
         <TimelineSection
           labels={persisted.shared.labels}

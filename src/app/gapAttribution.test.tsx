@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -178,6 +178,7 @@ describe('Heartbeat and gap attribution', () => {
       expect(items[0]).toHaveTextContent(/ongoing/i)
       expect(items[0]).toHaveTextContent('03:00:00')
 
+      fireEvent.click(screen.getByRole('button', { name: 'Show day clock' }))
       expect(dayClock()).toHaveTextContent('03:30:00')
       expect(readStoredState(storage).blocks[0]?.end).toBeNull()
     })
@@ -252,7 +253,7 @@ describe('Heartbeat and gap attribution', () => {
       const items = blockItems()
       expect(items).toHaveLength(1)
       expect(items[0]).toHaveTextContent('Work')
-      expect(items[0]).toHaveTextContent('00:00:00 – Ongoing')
+      expect(items[0]).toHaveTextContent('00:00:00 – 01:30:00')
       expect(items[0]).toHaveTextContent('01:30:00')
 
       // The open Block is stored unsplit; per-Day splitting is derived.
@@ -281,7 +282,7 @@ describe('Heartbeat and gap attribution', () => {
       const items = blockItems()
       expect(items).toHaveLength(1)
       expect(items[0]).toHaveTextContent('Work')
-      expect(items[0]).toHaveTextContent('00:00:00 – Ongoing')
+      expect(items[0]).toHaveTextContent('00:00:00 – 00:10:00')
       expect(items[0]).toHaveTextContent('00:10:00')
 
       const stored = readStoredState(storage)

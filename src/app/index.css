@@ -89,6 +89,48 @@ dialog:modal {
   overscroll-behavior: contain;
 }
 
+/* Slim, muted range slider used by the Timeline zoom control. */
+.timeline-zoom {
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+}
+
+.timeline-zoom::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--color-neutral-700);
+}
+
+.timeline-zoom::-moz-range-track {
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--color-neutral-700);
+}
+
+.timeline-zoom::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+  border-radius: 9999px;
+  background: var(--color-neutral-400);
+}
+
+.timeline-zoom::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--color-neutral-400);
+}
+
+.timeline-zoom:focus-visible {
+  outline: 2px solid var(--color-neutral-500);
+  outline-offset: 4px;
+  border-radius: 9999px;
+}
+
 /*
  * Joyride portals its tooltips to document.body, outside the [data-theme]
  * scope, so tooltip buttons get theme-agnostic hover and focus styles here.

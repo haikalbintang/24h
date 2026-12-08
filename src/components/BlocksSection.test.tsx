@@ -39,6 +39,8 @@ async function createLabel(
 
 const blocksList = () => screen.getByRole("list", { name: "Blocks" });
 const blockItems = () => within(blocksList()).getAllByRole("listitem");
+const showDayClock = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Show day clock" }));
 
 async function expandEarlierBlocks(user: ReturnType<typeof userEvent.setup>) {
   const toggle = screen.queryByRole("button", { name: /show earlier blocks/i });
@@ -173,6 +175,7 @@ describe("Blocks", () => {
   it("ends the Block at a Day boundary and resumes under the same label", async () => {
     const { runtime, user } = setup(at("2026-03-10T03:59:59.000Z"));
 
+    showDayClock();
     expect(screen.getByRole("timer", { name: "Day clock" })).toHaveTextContent(
       "23:59:59",
     );
@@ -189,18 +192,19 @@ describe("Blocks", () => {
     );
     expect(blockItems()).toHaveLength(1);
     expect(blockItems()[0]).toHaveTextContent("Work");
-    expect(blockItems()[0]).toHaveTextContent("00:00:00 – Ongoing");
+    expect(blockItems()[0]).toHaveTextContent("00:00:00 – 00:00:00");
     expect(blockItems()[0]).toHaveTextContent("00:00:00");
 
     act(() => runtime.clock.advance(SECOND_MS));
 
-    expect(blockItems()[0]).toHaveTextContent("00:00:00 – Ongoing");
+    expect(blockItems()[0]).toHaveTextContent("00:00:00 – 00:00:01");
     expect(blockItems()[0]).toHaveTextContent("00:00:01");
   });
 
   it("splits across every Day boundary when the clock jumps", async () => {
     const { runtime, user } = setup();
 
+    showDayClock();
     await createLabel(user, "Work");
     await user.click(screen.getByRole("button", { name: "Work" }));
 
@@ -211,7 +215,7 @@ describe("Blocks", () => {
     );
     expect(screen.getByText("Mar 10, 2026")).toBeInTheDocument();
     expect(blockItems()).toHaveLength(1);
-    expect(blockItems()[0]).toHaveTextContent("00:00:00 – Ongoing");
+    expect(blockItems()[0]).toHaveTextContent("00:00:00 – 06:30:00");
     expect(blockItems()[0]).toHaveTextContent("06:30:00");
   });
 
@@ -385,7 +389,7 @@ describe("Block corrections", () => {
 
     expect(blockItems()).toHaveLength(1);
     expect(blockItems()[0]).toHaveTextContent("Rest");
-    expect(blockItems()[0]).toHaveTextContent("00:30:00 – Ongoing");
+    expect(blockItems()[0]).toHaveTextContent("00:30:00 – 00:40:00");
     expect(
       screen.getByRole("status", { name: "Active label" }),
     ).toHaveTextContent("Rest");
