@@ -37,7 +37,7 @@ export interface TotalsSectionProps {
 }
 
 export default function TotalsSection(props: TotalsSectionProps) {
-  const [isTotalsOpen, setIsTotalsOpen] = useState(true);
+  const [isSevenDayOpen, setIsSevenDayOpen] = useState(false);
   const totals = labelTotalsForDay(
     props.blocks,
     props.dayStart,
@@ -174,25 +174,10 @@ export default function TotalsSection(props: TotalsSectionProps) {
         id="totals-heading"
         className="text-xs font-semibold tracking-[0.28em] text-neutral-400 uppercase"
       >
-        <button
-          type="button"
-          aria-expanded={isTotalsOpen}
-          aria-controls="totals-panel"
-          onClick={() => setIsTotalsOpen((open) => !open)}
-          className="flex min-h-6 items-center gap-2 py-1 uppercase hover:text-neutral-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
-        >
-          <span
-            aria-hidden="true"
-            className={`inline-block motion-safe:transition-transform ${isTotalsOpen ? "rotate-90" : ""}`}
-          >
-            ▸
-          </span>
-          Totals
-        </button>
+        Totals
       </h2>
 
-      {isTotalsOpen ? (
-        <div id="totals-panel" data-tour="totals">
+      <div id="totals-panel" data-tour="totals">
           <div className="mt-4 grid gap-4 rounded-xl border border-neutral-800 bg-neutral-900/60 p-5 sm:px-8">
             <h3 className="text-sm font-semibold text-neutral-200">Selected day</h3>
             <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
@@ -318,17 +303,33 @@ export default function TotalsSection(props: TotalsSectionProps) {
 
           <div className="mt-4 grid gap-3 rounded-xl border border-neutral-800 bg-neutral-900/60 p-5">
             <h3 className="text-sm font-semibold text-neutral-200">
-              Seven day totals
-            </h3>
-            <div
-              tabIndex={0}
-              className="overflow-x-auto overflow-y-hidden rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
-            >
-              <div
-                aria-label="Seven day totals"
-                role="table"
-                className="grid min-w-[36rem] gap-3 text-sm"
+              <button
+                type="button"
+                aria-expanded={isSevenDayOpen}
+                aria-controls="seven-day-totals-panel"
+                onClick={() => setIsSevenDayOpen((open) => !open)}
+                className="flex min-h-6 w-full items-center gap-2 py-1 text-left hover:text-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
               >
+                <span
+                  aria-hidden="true"
+                  className={`inline-block motion-safe:transition-transform ${isSevenDayOpen ? "rotate-90" : ""}`}
+                >
+                  ▸
+                </span>
+                Seven day totals
+              </button>
+            </h3>
+            {isSevenDayOpen ? (
+              <div
+                id="seven-day-totals-panel"
+                tabIndex={0}
+                className="overflow-x-auto overflow-y-hidden rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600"
+              >
+                <div
+                  aria-label="Seven day totals"
+                  role="table"
+                  className="grid min-w-[36rem] gap-3 text-sm"
+                >
                 <div
                   role="row"
                   className="grid items-end gap-2 text-[11px] font-medium text-neutral-500"
@@ -479,11 +480,11 @@ export default function TotalsSection(props: TotalsSectionProps) {
                     </div>
                   );
                 })}
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
-        </div>
-      ) : null}
+      </div>
     </section>
   );
 }
