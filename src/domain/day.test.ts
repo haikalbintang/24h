@@ -5,8 +5,8 @@ const noonOn = (year: number, monthIndex: number, day: number) =>
   new Date(year, monthIndex, day, 12).getTime();
 
 describe("formatLongDayLabel", () => {
-  it("formats the weekday, ordinal day, month, and year", () => {
-    expect(formatLongDayLabel(noonOn(2026, 4, 4))).toBe("Mon, 4th May 2026");
+  it("formats the weekday, ordinal day, short month, and year", () => {
+    expect(formatLongDayLabel(noonOn(2026, 8, 4))).toBe("Fri, 4th Sep 2026");
   });
 
   it("uses the right ordinal suffix for every day", () => {

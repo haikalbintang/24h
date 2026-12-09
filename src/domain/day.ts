@@ -39,7 +39,7 @@ export function formatLongDayLabel(midpoint: number): string {
   const weekday = new Intl.DateTimeFormat("en-US", {
     weekday: "short",
   }).format(date);
-  const month = new Intl.DateTimeFormat("en-US", { month: "long" }).format(
+  const month = new Intl.DateTimeFormat("en-US", { month: "short" }).format(
     date,
   );
   const day = date.getDate();
