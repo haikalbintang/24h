@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import App from "@/app/App";
+import { renderApp } from "@/testing/renderApp";
 import { createTestRuntime } from "@/testing/runtime";
 
 const SECOND_MS = 1000;
@@ -53,6 +54,12 @@ const selectedDayTotalItems = () =>
 
 const pieChart = () =>
   screen.getByRole("img", { name: "Selected day pie chart" });
+
+const chartView = () =>
+  screen.getByRole("combobox", { name: "Totals chart view" });
+
+const chartRange = () =>
+  screen.getByRole("combobox", { name: "Totals chart range" });
 
 const blocks = () => screen.getByRole("list", { name: "Blocks" });
 
@@ -232,5 +239,104 @@ describe("Totals", () => {
     const blockListItems = within(blocks()).getAllByRole("listitem");
     expect(blockListItems[0]).toHaveTextContent("Work");
     expect(blockListItems[1]).toHaveTextContent("Rest");
+  });
+
+  it("labels the totals list columns and defaults the chart to grouped 24h totals", () => {
+    setup();
+
+    const headers = selectedDayTotals().previousElementSibling;
+    expect(headers?.textContent).toContain("Labels");
+    expect(headers?.textContent).toContain("Duration");
+
+    expect(chartView()).toHaveValue("totals");
+    expect(chartRange()).toHaveValue("24h");
+    expect(pieChart()).toBeInTheDocument();
+  });
+
+  it("shows a separate pie for each 12-hour half", async () => {
+    const { user } = setup();
+
+    await user.selectOptions(chartRange(), "12h");
+
+    expect(
+      screen.getByRole("img", { name: "First 12 hours pie chart" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Second 12 hours pie chart" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", { name: "Selected day pie chart" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("orders the pie by time in chronological view rather than grouped totals", async () => {
+    const { runtime, user } = setup(at("2026-03-08T05:00:00.000Z"));
+
+    await createLabel(user, "Work", "Blue");
+    await createLabel(user, "Rest", "Green");
+
+    // Work is shorter and comes first; Rest is longer and comes second, so the
+    // grouped view leads with Rest while the chronological view leads with Work.
+    await user.click(screen.getByRole("button", { name: "Work" }));
+    act(() => runtime.clock.advance(10 * MINUTE_MS));
+    await user.click(screen.getByRole("button", { name: "Rest" }));
+    act(() => runtime.clock.advance(50 * MINUTE_MS));
+
+    const blue = "59, 130, 246";
+    const green = "34, 197, 94";
+
+    const groupedStyle = pieChart().getAttribute("style") ?? "";
+    expect(groupedStyle.indexOf(green)).toBeLessThan(
+      groupedStyle.indexOf(blue)
+    );
+
+    await user.selectOptions(chartView(), "chronological");
+
+    expect(
+      screen.getByRole("img", { name: "Selected day chronological pie chart" })
+    ).toBeInTheDocument();
+
+    const chronologicalStyle = screen
+      .getByRole("img", { name: "Selected day chronological pie chart" })
+      .getAttribute("style") ?? "";
+    expect(chronologicalStyle.indexOf(blue)).toBeLessThan(
+      chronologicalStyle.indexOf(green)
+    );
+  });
+
+  it("restores the chart view and range from local storage after a reload", async () => {
+    const now = at("2026-03-08T05:30:00.000Z");
+    const first = renderApp({ now });
+
+    await first.user.selectOptions(
+      screen.getByRole("combobox", { name: "Totals chart view" }),
+      "chronological"
+    );
+    await first.user.selectOptions(
+      screen.getByRole("combobox", { name: "Totals chart range" }),
+      "12h"
+    );
+
+    expect(
+      screen.getByRole("img", {
+        name: "First 12 hours chronological pie chart",
+      })
+    ).toBeInTheDocument();
+
+    first.view.unmount();
+
+    renderApp({ now, storage: first.runtime.storage });
+
+    expect(
+      screen.getByRole("combobox", { name: "Totals chart view" })
+    ).toHaveValue("chronological");
+    expect(
+      screen.getByRole("combobox", { name: "Totals chart range" })
+    ).toHaveValue("12h");
+    expect(
+      screen.getByRole("img", {
+        name: "First 12 hours chronological pie chart",
+      })
+    ).toBeInTheDocument();
   });
 });

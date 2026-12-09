@@ -12,8 +12,17 @@ import type { Label, LabelId } from "@/domain/labels";
 import {
   labelTotalsForDay,
   sevenDayTotals,
+  timelineSegmentsForDay,
   unaccountedMsForDay,
 } from "@/domain/totals";
+import {
+  TOTALS_CHART_MODE_CHRONOLOGICAL,
+  TOTALS_CHART_MODE_TOTALS,
+  TOTALS_CHART_SPAN_12H,
+  TOTALS_CHART_SPAN_24H,
+  type TotalsChartMode,
+  type TotalsChartSpan,
+} from "@/data/totalsChart";
 
 function formatScale(ms: number): string {
   const totalMinutes = Math.round(ms / 60000);
@@ -25,6 +34,107 @@ function formatScale(ms: number): string {
   return `${hours}h${minutes}m`;
 }
 
+const chartSelectClass =
+  "min-h-8 rounded-lg border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs text-neutral-200 transition-colors hover:border-neutral-500 focus:border-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-600";
+
+function totalsBackground(
+  labels: Label[],
+  totals: Map<LabelId, number>,
+  unaccounted: number,
+  windowMs: number,
+): string | undefined {
+  if (windowMs <= 0) return undefined;
+
+  const sortedLabels = labels
+    .filter(
+      (label) => !isUnaccountedLabelId(label.id) && !isLabelArchived(label),
+    )
+    .sort((a, b) => (totals.get(b.id) ?? 0) - (totals.get(a.id) ?? 0));
+
+  const stops: string[] = [];
+  let cumulative = 0;
+
+  for (const label of sortedLabels) {
+    const ms = totals.get(label.id) ?? 0;
+    if (ms <= 0) continue;
+    const startPct = (cumulative / windowMs) * 100;
+    cumulative += ms;
+    const endPct = (cumulative / windowMs) * 100;
+    stops.push(
+      `${getLabelColour(label.colourId).value} ${startPct}% ${endPct}%`,
+    );
+  }
+
+  if (unaccounted > 0) {
+    const startPct = (cumulative / windowMs) * 100;
+    cumulative += unaccounted;
+    const endPct = (cumulative / windowMs) * 100;
+    stops.push(`${UNACCOUNTED_VISUAL_COLOUR} ${startPct}% ${endPct}%`);
+  }
+
+  if (cumulative < windowMs) {
+    const endPct = (cumulative / windowMs) * 100;
+    stops.push(`transparent ${endPct}% 100%`);
+  }
+
+  return stops.length > 0 ? `conic-gradient(${stops.join(", ")})` : undefined;
+}
+
+function chronologicalBackground(
+  blocks: Block[],
+  labels: Label[],
+  windowStart: number,
+  windowEnd: number,
+  now: number,
+): string | undefined {
+  const windowMs = windowEnd - windowStart;
+  if (windowMs <= 0) return undefined;
+
+  const labelsById = new Map(labels.map((label) => [label.id, label]));
+  const segments = timelineSegmentsForDay(
+    blocks,
+    windowStart,
+    windowEnd,
+    now,
+    labels,
+  );
+  const stops: string[] = [];
+  let cursor = 0;
+
+  for (const segment of segments) {
+    const segmentStart = Math.min(
+      100,
+      Math.max(cursor, ((segment.start - windowStart) / windowMs) * 100),
+    );
+    const segmentEnd = Math.min(
+      100,
+      ((segment.end - windowStart) / windowMs) * 100,
+    );
+
+    if (segmentEnd <= segmentStart) continue;
+
+    if (segmentStart > cursor) {
+      stops.push(`transparent ${cursor}% ${segmentStart}%`);
+    }
+
+    const label = segment.labelId ? labelsById.get(segment.labelId) : undefined;
+    const colour = isUnaccountedLabelId(segment.labelId)
+      ? UNACCOUNTED_VISUAL_COLOUR
+      : label
+        ? getLabelColour(label.colourId).value
+        : "transparent";
+
+    stops.push(`${colour} ${segmentStart}% ${segmentEnd}%`);
+    cursor = segmentEnd;
+  }
+
+  if (cursor < 100) {
+    stops.push(`transparent ${cursor}% 100%`);
+  }
+
+  return stops.length > 0 ? `conic-gradient(${stops.join(", ")})` : undefined;
+}
+
 export interface TotalsSectionProps {
   labels: Label[];
   activeLabelId?: LabelId | null;
@@ -33,6 +143,10 @@ export interface TotalsSectionProps {
   now: number;
   dayStart: number;
   dayEnd: number;
+  chartMode: TotalsChartMode;
+  chartSpan: TotalsChartSpan;
+  onChartModeChange: (mode: TotalsChartMode) => void;
+  onChartSpanChange: (span: TotalsChartSpan) => void;
 }
 
 export default function TotalsSection(props: TotalsSectionProps) {
@@ -126,35 +240,72 @@ export default function TotalsSection(props: TotalsSectionProps) {
       return totalB - totalA;
     });
 
-  const pieBackground = (() => {
-    const stops: string[] = [];
-    let cumulative = 0;
+  const isSplit = props.chartSpan === TOTALS_CHART_SPAN_12H;
+  const halfDayMs = (props.dayEnd - props.dayStart) / 2;
+  const chartWindows = isSplit
+    ? [
+        {
+          key: "first",
+          start: props.dayStart,
+          end: props.dayStart + halfDayMs,
+          label: "First 12 hours",
+        },
+        {
+          key: "second",
+          start: props.dayStart + halfDayMs,
+          end: props.dayEnd,
+          label: "Second 12 hours",
+        },
+      ]
+    : [
+        {
+          key: "day",
+          start: props.dayStart,
+          end: props.dayEnd,
+          label: "Selected day",
+        },
+      ];
 
-    for (const label of sortedLabels) {
-      const ms = totals.get(label.id) ?? 0;
-      if (ms <= 0) continue;
-      const startPct = (cumulative / DAY_MS) * 100;
-      cumulative += ms;
-      const endPct = (cumulative / DAY_MS) * 100;
-      stops.push(
-        `${getLabelColour(label.colourId).value} ${startPct}% ${endPct}%`,
-      );
-    }
+  const chartViews = chartWindows.map((window) => {
+    const background =
+      props.chartMode === TOTALS_CHART_MODE_CHRONOLOGICAL
+        ? chronologicalBackground(
+            props.blocks,
+            props.labels,
+            window.start,
+            window.end,
+            props.now,
+          )
+        : totalsBackground(
+            props.labels,
+            labelTotalsForDay(
+              props.blocks,
+              window.start,
+              window.end,
+              props.now,
+              props.labels,
+            ),
+            unaccountedMsForDay(
+              props.blocks,
+              window.start,
+              window.end,
+              props.now,
+              props.labels,
+            ),
+            window.end - window.start,
+          );
 
-    if (unaccounted > 0) {
-      const startPct = (cumulative / DAY_MS) * 100;
-      cumulative += unaccounted;
-      const endPct = (cumulative / DAY_MS) * 100;
-      stops.push(`${UNACCOUNTED_VISUAL_COLOUR} ${startPct}% ${endPct}%`);
-    }
+    const ariaLabel =
+      props.chartMode === TOTALS_CHART_MODE_CHRONOLOGICAL
+        ? isSplit
+          ? `${window.label} chronological pie chart`
+          : "Selected day chronological pie chart"
+        : isSplit
+          ? `${window.label} pie chart`
+          : "Selected day pie chart";
 
-    if (cumulative < DAY_MS) {
-      const endPct = (cumulative / DAY_MS) * 100;
-      stops.push(`transparent ${endPct}% 100%`);
-    }
-
-    return stops.length > 0 ? `conic-gradient(${stops.join(", ")})` : undefined;
-  })();
+    return { ...window, background, ariaLabel };
+  });
 
   return (
     <section
@@ -169,17 +320,73 @@ export default function TotalsSection(props: TotalsSectionProps) {
       </h2>
 
       <div id="totals-panel" data-tour="totals">
-        <div className="mt-4 grid gap-4 rounded-xl border border-neutral-800 bg-neutral-900/60 p-5 sm:px-8">
-          <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
-            <div className="flex justify-center lg:pl-6 lg:pr-8">
+        <div
+          className={`mt-4 grid gap-4 rounded-xl border border-neutral-800 bg-neutral-900/60 p-8 sm:px-8 ${
+            isSplit
+              ? "grid-cols-1 sm:grid-cols-3"
+              : "grid-cols-1 sm:grid-cols-2"
+          }`}
+        >
+          <div className="col-span-full flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-xs text-neutral-400">
+              <span>View</span>
+              <select
+                aria-label="Totals chart view"
+                value={props.chartMode}
+                onChange={(event) =>
+                  props.onChartModeChange(event.target.value as TotalsChartMode)
+                }
+                className={chartSelectClass}
+              >
+                <option value={TOTALS_CHART_MODE_CHRONOLOGICAL}>
+                  Chronological
+                </option>
+                <option value={TOTALS_CHART_MODE_TOTALS}>Totals</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-xs text-neutral-400">
+              <span>Range</span>
+              <select
+                aria-label="Totals chart range"
+                value={props.chartSpan}
+                onChange={(event) =>
+                  props.onChartSpanChange(event.target.value as TotalsChartSpan)
+                }
+                className={chartSelectClass}
+              >
+                <option value={TOTALS_CHART_SPAN_12H}>12h</option>
+                <option value={TOTALS_CHART_SPAN_24H}>24h</option>
+              </select>
+            </label>
+          </div>
+          {chartViews.map((chart) => (
+            <div
+              key={chart.key}
+              className="flex min-w-0 flex-col items-center justify-center gap-1.5 mt-1.5"
+            >
+              {isSplit ? (
+                <p className="text-xs font-medium text-neutral-400 mb-1.5">
+                  {chart.label}
+                </p>
+              ) : null}
               <div
                 role="img"
-                aria-label="Selected day pie chart"
-                className="aspect-square w-full max-w-64 shrink-0 rounded-full border border-neutral-700 bg-neutral-950 shadow-inner forced-color-adjust-none sm:h-56 sm:w-56 sm:max-w-none md:h-72 md:w-72 lg:h-86 lg:w-86"
-                style={{ backgroundImage: pieBackground }}
+                aria-label={chart.ariaLabel}
+                className={`aspect-square w-full shrink-0 rounded-full border border-neutral-700 bg-neutral-950 shadow-inner forced-color-adjust-none ${
+                  isSplit
+                    ? "max-w-48 sm:h-40 sm:w-40 sm:max-w-none md:h-48 md:w-48 lg:h-64 lg:w-64"
+                    : "max-w-64 sm:h-56 sm:w-56 sm:max-w-none md:h-72 md:w-72 lg:h-86 lg:w-86"
+                }`}
+                style={{ backgroundImage: chart.background }}
               />
             </div>
-            <ul aria-label="Selected day totals" className="grid min-w-0 gap-2">
+          ))}
+          <div className="grid min-w-0 gap-2 pl-1.5">
+            <div className="flex items-center justify-between gap-3 px-3 text-[11px] font-medium tracking-wider text-neutral-500 uppercase">
+              <span>Labels</span>
+              <span>Duration</span>
+            </div>
+            <ul aria-label="Selected day totals" className="grid gap-2">
               {sortedLabels.map((label) => {
                 const isActive = label.id === runningLabelId;
 

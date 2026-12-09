@@ -261,6 +261,38 @@ describe('schema v2 structure', () => {
     expect(decodePersistedState(JSON.stringify(state), now)).toBeNull()
   })
 
+  it('restores the stored Totals chart view and span', () => {
+    const now = at('2026-03-08T05:30:00.000Z')
+    const state = createFreshPersistedState(now)
+    state.device.totalsChartMode = 'chronological'
+    state.device.totalsChartSpan = '12h'
+
+    const decoded = decodePersistedState(JSON.stringify(state), now)
+
+    expect(decoded?.device.totalsChartMode).toBe('chronological')
+    expect(decoded?.device.totalsChartSpan).toBe('12h')
+  })
+
+  it('rejects an unknown Totals chart view', () => {
+    const now = at('2026-03-08T05:30:00.000Z')
+    const state = createFreshPersistedState(now) as unknown as {
+      device: Record<string, unknown>
+    }
+    state.device.totalsChartMode = 'random'
+
+    expect(decodePersistedState(JSON.stringify(state), now)).toBeNull()
+  })
+
+  it('rejects an unknown Totals chart span', () => {
+    const now = at('2026-03-08T05:30:00.000Z')
+    const state = createFreshPersistedState(now) as unknown as {
+      device: Record<string, unknown>
+    }
+    state.device.totalsChartSpan = '6h'
+
+    expect(decodePersistedState(JSON.stringify(state), now)).toBeNull()
+  })
+
   it('decodes a valid schema v2 document', () => {
     const now = at('2026-03-08T05:30:00.000Z')
     const raw = JSON.stringify({

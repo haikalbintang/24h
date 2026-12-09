@@ -28,7 +28,12 @@ import { useExportActions } from "@/hooks/useExportActions";
 import { useTheme } from "@/hooks/useTheme";
 import { useSyncCoordinator } from "@/hooks/useSyncCoordinator";
 import { useDayClockView } from "@/hooks/useDayClockView";
+import { useTotalsChart } from "@/hooks/useTotalsChart";
 import { DAY_CLOCK_VIEW_LABEL } from "@/data/dayClockView";
+import {
+  TOTALS_CHART_MODE_TOTALS,
+  TOTALS_CHART_SPAN_24H,
+} from "@/data/totalsChart";
 import type { Runtime } from "@/data/runtime";
 
 export interface AppProps {
@@ -192,7 +197,13 @@ export default function App({ runtime }: AppProps) {
   );
   const { toggleTheme } = useTheme(setPersisted);
   const { toggleDayClockView } = useDayClockView(setPersisted);
+  const { setTotalsChartMode, setTotalsChartSpan } =
+    useTotalsChart(setPersisted);
   const dayClockView = persisted.device.dayClockView ?? DAY_CLOCK_VIEW_LABEL;
+  const totalsChartMode =
+    persisted.device.totalsChartMode ?? TOTALS_CHART_MODE_TOTALS;
+  const totalsChartSpan =
+    persisted.device.totalsChartSpan ?? TOTALS_CHART_SPAN_24H;
 
   return (
     <main
@@ -257,6 +268,10 @@ export default function App({ runtime }: AppProps) {
           now={now}
           dayStart={selectedDay.dayStart}
           dayEnd={selectedDay.dayEnd}
+          chartMode={totalsChartMode}
+          chartSpan={totalsChartSpan}
+          onChartModeChange={setTotalsChartMode}
+          onChartSpanChange={setTotalsChartSpan}
         />
       </div>
 

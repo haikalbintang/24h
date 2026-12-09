@@ -17,6 +17,14 @@ import {
   DAY_CLOCK_VIEW_LABEL,
   type DayClockView,
 } from './dayClockView'
+import {
+  TOTALS_CHART_MODE_CHRONOLOGICAL,
+  TOTALS_CHART_MODE_TOTALS,
+  TOTALS_CHART_SPAN_12H,
+  TOTALS_CHART_SPAN_24H,
+  type TotalsChartMode,
+  type TotalsChartSpan,
+} from './totalsChart'
 import type { AccountSession } from './auth'
 
 export const STATE_STORAGE_KEY = 'day-labels.state.v2'
@@ -42,6 +50,10 @@ export interface DeviceState {
   tourSeen?: boolean
   /** Which text the Day clock shows; the Day label is the default. */
   dayClockView?: DayClockView
+  /** How the Totals pie is ordered; grouped totals are the default. */
+  totalsChartMode?: TotalsChartMode
+  /** Whether the Totals pie covers the whole Day or each 12-hour half. */
+  totalsChartSpan?: TotalsChartSpan
 }
 
 export interface PersistedDocumentV2 {
@@ -206,6 +218,20 @@ function parsePersistedStateV2(
   ) {
     return null
   }
+  if (
+    device.totalsChartMode !== undefined &&
+    device.totalsChartMode !== TOTALS_CHART_MODE_TOTALS &&
+    device.totalsChartMode !== TOTALS_CHART_MODE_CHRONOLOGICAL
+  ) {
+    return null
+  }
+  if (
+    device.totalsChartSpan !== undefined &&
+    device.totalsChartSpan !== TOTALS_CHART_SPAN_24H &&
+    device.totalsChartSpan !== TOTALS_CHART_SPAN_12H
+  ) {
+    return null
+  }
 
   let session: AccountSession | null = null
   if (device.session !== undefined && device.session !== null) {
@@ -270,6 +296,14 @@ function parsePersistedStateV2(
         ...(device.dayClockView === DAY_CLOCK_VIEW_LABEL ||
         device.dayClockView === DAY_CLOCK_VIEW_CLOCK
           ? { dayClockView: device.dayClockView }
+          : {}),
+        ...(device.totalsChartMode === TOTALS_CHART_MODE_TOTALS ||
+        device.totalsChartMode === TOTALS_CHART_MODE_CHRONOLOGICAL
+          ? { totalsChartMode: device.totalsChartMode }
+          : {}),
+        ...(device.totalsChartSpan === TOTALS_CHART_SPAN_24H ||
+        device.totalsChartSpan === TOTALS_CHART_SPAN_12H
+          ? { totalsChartSpan: device.totalsChartSpan }
           : {}),
       },
     },
